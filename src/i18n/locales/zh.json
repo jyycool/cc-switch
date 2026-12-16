@@ -53,7 +53,7 @@
   },
   "firstRunNotice": {
     "title": "欢迎使用 CC Switch",
-    "bodyDefault": "CC Switch 可以帮你在 Claude Code、Codex、Gemini CLI 等 AI 编程工具的多个供应商之间一键切换，并统一管理 MCP、Skills、插件与历史会话。",
+    "bodyDefault": "CC Switch 可以帮你在 Claude Code、Codex、Gemini CLI 等 AI 编程工具的多个供应商之间一键切换。",
     "bodyBackup": "如果你之前已经配置过这些工具，CC Switch 已自动把现有设置保存为名为 “default” 的供应商，可以放心试用，原有配置不会丢失。",
     "bodyOfficial": "列表里还预置了 “官方（Official）” 供应商，随时可切回官方配置。切换时 CC Switch 只改地址、Key、模型这几项，你在配置文件里的其他设置都会保留，可以放心来回切。"
   },
@@ -5460,7 +5460,7 @@
   },
   "newLayoutNotice": {
     "title": "界面改版了",
-    "body": "CC Switch 这一版重新设计了界面，常用功能的位置有变化：\n• 模式移到了每个应用页的顶部\n• 用量统计和授权中心移到了左侧边栏\n想了解全部变化，可以看看这一版的更新说明。",
+    "body": "CC Switch 这一版重新设计了界面，常用功能的位置有变化：\n• 模式移到了每个应用页的顶部\n• 用量统计移到了左侧边栏\n想了解全部变化，可以看看这一版的更新说明。",
     "viewReleaseNotes": "查看更新说明",
     "confirm": "我知道了"
   },

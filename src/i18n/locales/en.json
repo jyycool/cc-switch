@@ -53,7 +53,7 @@
   },
   "firstRunNotice": {
     "title": "Welcome to CC Switch",
-    "bodyDefault": "CC Switch lets you switch providers for Claude Code, Codex, Gemini CLI, and other AI coding tools in one click, while managing shared MCP servers, Skills, plugins, and sessions.",
+    "bodyDefault": "CC Switch lets you switch providers for Claude Code, Codex, Gemini CLI, and other AI coding tools in one click.",
     "bodyBackup": "If you already had these tools configured, CC Switch has automatically saved your existing setup as a provider named “default” so none of your configuration is lost.",
     "bodyOfficial": "An “Official” preset is also included so you can jump back to official defaults any time. Switching only changes the endpoint, key, and model—your other settings in the config file stay as they are—so feel free to switch back and forth."
   },
@@ -5460,7 +5460,7 @@
   },
   "newLayoutNotice": {
     "title": "CC Switch has a new look",
-    "body": "This version redesigns the interface, so a few things have moved:\n• Modes now sit at the top of each app page\n• Usage and Accounts are in the sidebar\nSee the release notes for everything that changed.",
+    "body": "This version redesigns the interface, so a few things have moved:\n• Modes now sit at the top of each app page\n• Usage is in the sidebar\nSee the release notes for everything that changed.",
     "viewReleaseNotes": "View release notes",
     "confirm": "Got it"
   },

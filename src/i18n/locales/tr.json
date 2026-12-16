@@ -53,7 +53,7 @@
   },
   "firstRunNotice": {
     "title": "CC Switch’e hoş geldiniz",
-    "bodyDefault": "CC Switch; Claude Code, Codex, Gemini CLI ve diğer yapay zeka kodlama araçları arasında tek tıkla sağlayıcı değiştirmenizi ve MCP, Beceriler, Eklentiler ile oturumları tek yerden yönetmenizi sağlar.",
+    "bodyDefault": "CC Switch; Claude Code, Codex, Gemini CLI ve diğer yapay zeka kodlama araçları arasında tek tıkla sağlayıcı değiştirmenizi sağlar.",
     "bodyBackup": "Bu araçları daha önce yapılandırdıysanız, CC Switch mevcut kurulumunuzu otomatik olarak “default” adlı bir sağlayıcı olarak kaydetmiştir; önceki ayarlarınız kaybolmaz.",
     "bodyOfficial": "İstediğiniz zaman resmî varsayılanlara dönebilmeniz için “Official” ön ayarı da listede yer alır. Geçiş yaparken yalnızca uç nokta, anahtar ve model değişir; yapılandırma dosyanızdaki diğer ayarlar olduğu gibi kalır, böylece güvenle geçiş yapabilirsiniz."
   },
@@ -5373,7 +5373,7 @@
   },
   "newLayoutNotice": {
     "title": "CC Switch yeni bir görünüme sahip",
-    "body": "Bu sürüm, arayüzü yeniden tasarladığı için birkaç şey değişti:\n• Modlar artık her uygulama sayfasının üst kısmında yer alıyor\n• Kullanım ve Hesaplar kenar çubuğundadır\nDeğişen her şey için sürüm notlarına bakın.",
+    "body": "Bu sürüm, arayüzü yeniden tasarladığı için birkaç şey değişti:\n• Modlar artık her uygulama sayfasının üst kısmında yer alıyor\n• Kullanım kenar çubuğundadır\nDeğişen her şey için sürüm notlarına bakın.",
     "viewReleaseNotes": "Sürüm notlarını görüntüle",
     "confirm": "Anladım"
   },

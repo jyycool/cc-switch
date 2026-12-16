@@ -168,12 +168,16 @@ export function AiStackAccountCard({
               <Plus className="h-4 w-4" />
               {t("aistack.recharge")}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => configure.mutate(activeApp)}>
-              <Wand2 className="h-4 w-4" />
-              {configureLabel}
-            </DropdownMenuItem>
           </>
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={configure.isPending}
+          onSelect={() => configure.mutate(activeApp)}
+        >
+          <Wand2 className="h-4 w-4" />
+          {configureLabel}
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => logout.mutate()}>
           <LogOut className="h-4 w-4" />
@@ -216,7 +220,7 @@ export function AiStackAccountCard({
       <div className="mt-2 text-caption text-fg-3">{t("aistack.balance")}</div>
       <div className="flex items-center gap-1.5">
         <span
-          className="min-w-0 flex-1 truncate text-[18px] font-semibold tabular-nums text-fg-1"
+          className="min-w-0 flex-1 truncate text-[17px] font-semibold tabular-nums text-fg-1"
           title={balanceFailed ? t("aistack.balanceFailed") : undefined}
         >
           {balanceText}
@@ -229,17 +233,6 @@ export function AiStackAccountCard({
           <Plus className="h-3.5 w-3.5" />
           {t("aistack.recharge")}
         </button>
-        <HoverTip content={configureLabel} side="top" disableHoverableContent>
-          <button
-            type="button"
-            aria-label={configureLabel}
-            onClick={() => configure.mutate(activeApp)}
-            disabled={configure.isPending}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-subtle text-fg-2 transition-colors hover:text-fg-1 disabled:opacity-60"
-          >
-            <Wand2 className="h-3.5 w-3.5" />
-          </button>
-        </HoverTip>
       </div>
     </div>
   );
