@@ -1,14 +1,23 @@
 import { useTranslation } from "react-i18next";
-import { Layers, Plug, Route, Settings2, Shuffle } from "lucide-react";
+import {
+  ChevronDown,
+  Layers,
+  Plug,
+  Route,
+  Settings2,
+  Shuffle,
+} from "lucide-react";
 import type { AppMode } from "@/types/proxy";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import { HoverTip } from "@/components/ui/hover-tip";
 import {
-  SegmentThumb,
-  useSlidingIndicator,
-} from "@/components/ui/sliding-indicator";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
 const MODE_ICON = { direct: Plug, route: Route, stack: Layers } as const;
@@ -56,9 +65,9 @@ interface ModeTabsProps {
 }
 
 /**
- * 模式行：三段 tab 只负责查看。白底凸起只给正在看的那段；生效的那段只用模式色文字和圆点，
- * 不铺底（否则彩色那格比正在看的更抢眼）。组右边的「?」说明三种模式的区别。
- * 模式 tab 保留文字、不挂提示；右侧的故障转移、路由设置是纯图标 + HoverTip。
+ * 模式行：左边是「连接方式」标题，右边「高级设置 · 当前查看的模式」下拉，菜单里切换查看
+ * 直连 / 路由 / 聚合。生效的那个模式在菜单里带模式色圆点。右侧的故障转移、路由设置照旧是
+ * 纯图标 + HoverTip。
  */
 export function ModeTabs({
   modes,
@@ -71,72 +80,13 @@ export function ModeTabs({
   searchSlotRef,
 }: ModeTabsProps) {
   const { t } = useTranslation();
-  const indicator = useSlidingIndicator<HTMLDivElement>(
-    '[aria-pressed="true"]',
-    view,
-  );
+  const ViewIcon = MODE_ICON[view];
 
   return (
     <div className="flex min-h-12 shrink-0 items-center gap-4 px-6 pt-3">
-      <div
-        ref={indicator.ref}
-        role="group"
-        aria-label={t("mode.tabsLabel")}
-        data-tour="mode-tabs"
-        className="relative inline-flex h-9 shrink-0 items-center gap-0.5 rounded-[10px] bg-subtle p-[3px]"
-      >
-        <SegmentThumb
-          rect={indicator.rect}
-          animate={indicator.animate}
-          className="rounded-[7px]"
-        />
-        {modes.map((mode) => {
-          const Icon = MODE_ICON[mode];
-          const isActive = mode === active;
-          const selected = mode === view;
-          return (
-            <button
-              key={mode}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => onView(mode)}
-              className={cn(
-                "relative inline-flex h-[30px] min-w-[96px] items-center justify-center gap-1.5 rounded-[7px] px-4 text-body transition-colors duration-150",
-                isActive
-                  ? MODE_TONE[mode].text
-                  : selected
-                    ? "text-fg-1"
-                    : "text-fg-2 hover:text-fg-1",
-                selected || isActive ? "font-semibold" : "font-medium",
-              )}
-            >
-              <Icon
-                className="h-3.5 w-3.5"
-                strokeWidth={2}
-                aria-hidden="true"
-              />
-              {t(`mode.names.${mode}`)}
-              {isActive && (
-                <span
-                  aria-label={t("mode.active")}
-                  role="img"
-                  className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    MODE_TONE[mode].dot,
-                  )}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-      <HelpTip title={t("mode.help.title")} className="-ms-2">
-        {modes.map((mode) => (
-          <span key={mode} className="block">
-            {t(`mode.help.${mode}`)}
-          </span>
-        ))}
-      </HelpTip>
+      <h2 className="m-0 shrink-0 text-body font-semibold text-fg-1">
+        {t("aistack.sections.connection")}
+      </h2>
 
       <div className="flex-1" />
       {searchSlotRef && (
@@ -145,6 +95,85 @@ export function ModeTabs({
           className="flex min-w-0 shrink items-center empty:hidden"
         />
       )}
+
+      <div
+        role="group"
+        aria-label={t("mode.tabsLabel")}
+        data-tour="mode-tabs"
+        className="flex shrink-0 items-center gap-1"
+      >
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-caption transition-colors duration-150 hover:bg-subtle",
+                view === active ? MODE_TONE[view].text : "text-fg-2",
+              )}
+            >
+              <ViewIcon
+                className="h-3.5 w-3.5"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+              <span className="text-fg-2">
+                {t("aistack.sections.advanced")}
+              </span>
+              <span aria-hidden="true" className="text-fg-3">
+                ·
+              </span>
+              <span className="font-semibold">{t(`mode.names.${view}`)}</span>
+              <ChevronDown
+                className="h-3.5 w-3.5 text-fg-3"
+                aria-hidden="true"
+              />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[180px]">
+            {modes.map((mode) => {
+              const Icon = MODE_ICON[mode];
+              const isActive = mode === active;
+              const selected = mode === view;
+              return (
+                <DropdownMenuItem
+                  key={mode}
+                  aria-current={selected ? "true" : undefined}
+                  onSelect={() => onView(mode)}
+                  className={cn(
+                    "gap-2",
+                    isActive && MODE_TONE[mode].text,
+                    selected && "font-semibold",
+                  )}
+                >
+                  <Icon
+                    className="h-3.5 w-3.5"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
+                  {t(`mode.names.${mode}`)}
+                  {isActive && (
+                    <span
+                      aria-label={t("mode.active")}
+                      role="img"
+                      className={cn(
+                        "ms-auto h-1.5 w-1.5 rounded-full",
+                        MODE_TONE[mode].dot,
+                      )}
+                    />
+                  )}
+                </DropdownMenuItem>
+              );
+            })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <HelpTip title={t("mode.help.title")}>
+          {modes.map((mode) => (
+            <span key={mode} className="block">
+              {t(`mode.help.${mode}`)}
+            </span>
+          ))}
+        </HelpTip>
+      </div>
 
       {failover && (
         <HoverTip content={t("mode.failover")}>

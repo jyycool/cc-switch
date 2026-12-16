@@ -63,7 +63,6 @@ vi.mock("@/components/providers/ProviderList", () => ({
     onDuplicate,
     onConfigureUsage,
     onOpenWebsite,
-    onCreate,
     onDelete,
     onRemoveFromConfig,
   }: any) => (
@@ -89,7 +88,6 @@ vi.mock("@/components/providers/ProviderList", () => ({
       <button onClick={() => onRemoveFromConfig?.(Object.values(providers)[0])}>
         remove
       </button>
-      <button onClick={() => onCreate?.()}>create</button>
     </div>
   ),
 }));
@@ -277,17 +275,6 @@ describe("App integration with MSW", () => {
     fireEvent.click(screen.getByText("save-script"));
     fireEvent.click(screen.getByText("close-usage"));
 
-    fireEvent.click(screen.getByText("create"));
-    expect(
-      await screen.findByTestId("add-provider-dialog"),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByText("confirm-add"));
-    await waitFor(() =>
-      expect(screen.getByTestId("provider-list").textContent).toMatch(
-        /New codex Provider/,
-      ),
-    );
-
     fireEvent.click(screen.getByText("edit"));
     expect(
       await screen.findByTestId("edit-provider-dialog"),
@@ -316,14 +303,13 @@ describe("App integration with MSW", () => {
     expect(toastSuccessMock).toHaveBeenCalled();
   }, 10_000);
 
-  it("opens the shared add-provider dialog from Qoder's standard header", async () => {
+  it("offers one-click AI-Stack setup instead of an add-provider button", async () => {
     const { default: App } = await import("@/App");
     renderApp(App);
     await waitFor(() =>
       expect(screen.getByTestId("provider-list")).toBeInTheDocument(),
     );
     fireEvent.click(sidebarApp("Qoder CLI"));
-    // Qoder 现在用通用的页头、新增对话框和供应商列表（这里都是替身）
     await waitFor(() =>
       expect(
         document.querySelector("#content-area header")?.textContent,
@@ -332,14 +318,18 @@ describe("App integration with MSW", () => {
     const header = document.querySelector(
       "#content-area header",
     ) as HTMLElement;
-    fireEvent.click(
-      within(header).getByRole("button", {
-        name: /^(添加供应商|provider.addProvider|Add provider)$/,
+    // 不能再自定义供应商：页头没有「添加供应商」，供应商页顶部是一键配置 AI-Stack
+    expect(
+      within(header).queryByRole("button", {
+        name: /provider.addProvider/,
         hidden: true,
       }),
-    );
+    ).not.toBeInTheDocument();
     expect(
-      await screen.findByTestId("add-provider-dialog"),
+      await screen.findByRole("button", {
+        name: /aistack.configureButton/,
+        hidden: true,
+      }),
     ).toBeInTheDocument();
   }, 15_000);
 
@@ -585,13 +575,15 @@ describe("App integration with MSW", () => {
         "codex-1",
       ),
     );
-    fireEvent.click(screen.getByText("create"));
+    fireEvent.click(screen.getByText("edit"));
     expect(
-      await screen.findByTestId("add-provider-dialog"),
+      await screen.findByTestId("edit-provider-dialog"),
     ).toBeInTheDocument();
     fireEvent.keyDown(window, { key: ",", metaKey: true });
     expect(await screen.findByTestId("settings-page")).toBeInTheDocument();
-    expect(screen.queryByTestId("add-provider-dialog")).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("edit-provider-dialog"),
+    ).not.toBeInTheDocument();
   }, 10_000);
 
   it("asks before leaving an editor page with unsaved changes", async () => {

@@ -40,8 +40,8 @@ import { HoverTip } from "@/components/ui/hover-tip";
 import { DRAG_REGION_ATTR, DRAG_REGION_STYLE, isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import type { TourAnchor } from "@/components/OnboardingTour";
-import ccswitchLogo from "@/assets/icons/logo.svg";
 import { APP_DISPLAY_NAME, AppGlyph } from "./AppGlyph";
+import { AiStackAccountCard } from "./AiStackAccountCard";
 
 const NO_DRAG = { WebkitAppRegion: "no-drag" } as React.CSSProperties;
 
@@ -100,6 +100,29 @@ export function Sidebar(props: SidebarProps) {
   );
 }
 
+/** 左上角品牌：方形字标 + 「AI-Stack / AI 编程工具中心」两行 */
+function BrandMark() {
+  const { t } = useTranslation();
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span
+        aria-hidden="true"
+        className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[7px] bg-fg-1 text-[13px] font-bold text-surface"
+      >
+        A
+      </span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-strong font-semibold text-fg-1">
+          AI-Stack
+        </span>
+        <span className="truncate text-[11px] text-fg-3">
+          {t("aistack.tagline")}
+        </span>
+      </span>
+    </span>
+  );
+}
+
 function SidebarTopBar({
   collapsed,
   onToggle,
@@ -140,14 +163,8 @@ function SidebarTopBar({
           {...DRAG_REGION_ATTR}
           style={DRAG_REGION_STYLE as React.CSSProperties}
         >
-          <img
-            src={ccswitchLogo}
-            alt=""
-            draggable={false}
-            className="pointer-events-none h-5 w-5 shrink-0"
-          />
-          <span className="pointer-events-none me-auto min-w-0 truncate text-strong font-semibold text-fg-1">
-            CC Switch
+          <span className="pointer-events-none me-auto min-w-0">
+            <BrandMark />
           </span>
           {toggleButton}
         </div>
@@ -184,16 +201,8 @@ function SidebarTopBar({
       {!collapsed && !isMac() && (
         // 左上角品牌（Windows / Linux）：图标 + 名字。macOS 左上角留给红绿灯，不放。
         // 图片不接收指针事件，拖它也是在拖窗口
-        <span className="pointer-events-none me-auto flex min-w-0 items-center gap-2 ps-1.5">
-          <img
-            src={ccswitchLogo}
-            alt=""
-            draggable={false}
-            className="h-[22px] w-[22px] shrink-0"
-          />
-          <span className="truncate text-strong font-semibold text-fg-1">
-            CC Switch
-          </span>
+        <span className="pointer-events-none me-auto min-w-0 ps-1.5">
+          <BrandMark />
         </span>
       )}
       {toggleButton}
@@ -304,9 +313,12 @@ function MainDirectory({
       <div
         className={cn(
           "h-px shrink-0 bg-border",
-          collapsed ? "mx-auto my-1.5 w-rail-item" : "mx-4 mb-1.5 mt-0.5",
+          collapsed ? "mx-auto my-1.5 w-rail-item" : "mx-4 mb-2 mt-0.5",
         )}
       />
+
+      {/* 左下角：AI-Stack 账号卡，下面是用量统计，最底一行应用 · 设置并排 */}
+      <AiStackAccountCard collapsed={collapsed} activeApp={activeApp} />
 
       <div className="flex shrink-0 flex-col">
         {globals.map((item) => (
@@ -325,19 +337,10 @@ function MainDirectory({
         ))}
       </div>
 
-      {/* 和上面那条分隔线同样缩进、上下各留 6px，选中的最后一项不会贴着线 */}
-      <div
-        className={cn(
-          "my-1.5 h-px shrink-0 bg-border",
-          collapsed ? "mx-auto w-rail-item" : "mx-4",
-        )}
-      />
-
       <div
         className={cn(
           "flex shrink-0 pb-2",
-          // 收起时竖排，和上面全局项一样无间隙
-          collapsed ? "flex-col" : "gap-1 px-2",
+          collapsed ? "flex-col" : "gap-0.5 px-2",
         )}
       >
         <NavItem

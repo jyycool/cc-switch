@@ -181,6 +181,23 @@ export const handlers = [
 
   http.post(`${TAURI_ENDPOINT}/open_external`, () => success(true)),
 
+  // AI-Stack：默认没登录、服务地址还是占位
+  http.post(`${TAURI_ENDPOINT}/aistack_get_session`, () =>
+    success({
+      loggedIn: false,
+      user: null,
+      issuer: "https://api.example.com",
+      configured: false,
+    }),
+  ),
+  http.post(`${TAURI_ENDPOINT}/aistack_get_config`, () =>
+    success({
+      issuer: "https://api.example.com",
+      clientId: "",
+      rechargeUrl: "",
+    }),
+  ),
+
   http.post(`${TAURI_ENDPOINT}/list_sessions`, () => success(listSessions())),
 
   http.post(`${TAURI_ENDPOINT}/sync_session_index`, () => {

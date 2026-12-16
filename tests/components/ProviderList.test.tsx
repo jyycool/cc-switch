@@ -125,7 +125,8 @@ function createProvider(overrides: Partial<Provider> = {}): Provider {
     id: overrides.id ?? "provider-1",
     name: overrides.name ?? "Test Provider",
     settingsConfig: overrides.settingsConfig ?? {},
-    category: overrides.category,
+    // 供应商页只列 AI-Stack 和官方登录两类，没指定时按 AI-Stack 卡算
+    category: "category" in overrides ? overrides.category : "aistack",
     createdAt: overrides.createdAt,
     sortIndex: overrides.sortIndex,
     meta: overrides.meta,
@@ -232,35 +233,73 @@ describe("ProviderList Component", () => {
     expect(container.querySelectorAll(".border-dashed")).toHaveLength(3);
   });
 
-  it("should show empty state and trigger create callback when no providers exist", () => {
-    const handleCreate = vi.fn();
+  it("shows the AI-Stack and official sections with their hints when no providers exist", () => {
+    renderWithQueryClient(
+      <ProviderList {...baseProps} providers={{}} appId="claude" />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "aistack.sections.aistackTitle" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "aistack.sections.officialTitle" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("aistack.sections.aistackEmpty"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("aistack.sections.officialEmpty"),
+    ).toBeInTheDocument();
+    // 不能再自定义供应商：没有「添加供应商」「导入当前配置」
+    expect(
+      screen.queryByRole("button", { name: "provider.addProvider" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "provider.importCurrent" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("leaves custom providers out and sorts the rest into AI-Stack and official", () => {
+    const aistack = createProvider({ id: "ai", name: "AI-Stack" });
+    const official = createProvider({
+      id: "off",
+      name: "Official",
+      category: "official",
+    });
+    const custom = createProvider({
+      id: "custom",
+      name: "Custom",
+      category: "custom",
+    });
+    useDragSortMock.mockImplementation((visible: Record<string, Provider>) => ({
+      sortedProviders: Object.values(visible),
+      sensors: [],
+      handleDragEnd: vi.fn(),
+    }));
 
     renderWithQueryClient(
       <ProviderList
         {...baseProps}
-        providers={{}}
+        providers={{ ai: aistack, off: official, custom }}
         appId="claude"
-        onCreate={handleCreate}
+        switchMode={switchMode()}
       />,
     );
 
+    expect(useDragSortMock).toHaveBeenCalledWith(
+      { ai: aistack, off: official },
+      "claude",
+    );
     expect(
-      screen.getByRole("heading", { name: "provider.noProviders" }),
+      screen.getByRole("heading", { name: "aistack.sections.aistackTitle" }),
     ).toBeInTheDocument();
-    // 页头已经有实心的「添加供应商」，空状态里的两个按钮都是描边
-    const importButton = screen.getByRole("button", {
-      name: "provider.importCurrent",
-    });
-    const addButton = screen.getByRole("button", {
-      name: "provider.addProvider",
-    });
-    for (const button of [importButton, addButton]) {
-      expect(button.className).toContain("border-border-strong");
-      expect(button.className).not.toContain("bg-action");
-    }
-
-    fireEvent.click(addButton);
-    expect(handleCreate).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("heading", { name: "aistack.sections.officialTitle" }),
+    ).toBeInTheDocument();
+    expect(
+      providerCardRenderSpy.mock.calls.map(([p]) => p.provider.id),
+    ).toEqual(["ai", "off"]);
+    expect(screen.queryByTestId("drag-attr-custom")).not.toBeInTheDocument();
   });
 
   const serveOneUnreadableProvider = () =>
@@ -286,7 +325,7 @@ describe("ProviderList Component", () => {
       await screen.findByText("「Broken」的数据无法读取"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "provider.noProviders" }),
+      screen.getByText("aistack.sections.aistackEmpty"),
     ).toBeInTheDocument();
   });
 
@@ -974,7 +1013,7 @@ describe("ProviderList Component", () => {
     );
 
     const heading = await screen.findByRole("heading", {
-      name: "providerCard.section.added",
+      name: "aistack.sections.aistackTitle",
     });
     fireEvent.keyDown(window, { key: "f", ctrlKey: true });
     const input = screen.getByRole("textbox", { name: "Search providers" });
@@ -982,7 +1021,9 @@ describe("ProviderList Component", () => {
     const header = input.closest("div.min-h-8");
     expect(header).toContainElement(heading);
     expect(
-      screen.getAllByRole("heading", { name: "providerCard.section.added" }),
+      screen.getAllByRole("heading", {
+        name: "aistack.sections.aistackTitle",
+      }),
     ).toHaveLength(1);
     await waitFor(() => expect(input).toHaveFocus());
 
@@ -993,42 +1034,6 @@ describe("ProviderList Component", () => {
       input,
     );
     expect(input).toHaveFocus();
-  });
-
-  it("adds the search row only while searching when the list has no section title", async () => {
-    const desk = createProvider({ id: "desk", name: "Desk Relay" });
-    useDragSortMock.mockReturnValue({
-      sortedProviders: [desk],
-      sensors: [],
-      handleDragEnd: vi.fn(),
-    });
-
-    const { container } = renderWithQueryClient(
-      <ProviderList
-        {...baseProps}
-        providers={{ desk }}
-        appId="claude-desktop"
-        switchMode={switchMode()}
-      />,
-    );
-
-    const list = container.firstElementChild!;
-    expect(list.firstElementChild).toContainElement(
-      screen.getByTestId("provider-card-desk"),
-    );
-
-    fireEvent.keyDown(window, { key: "f", ctrlKey: true });
-    const input = screen.getByRole("textbox", { name: "Search providers" });
-    expect(list.firstElementChild).toContainElement(input);
-    expect(list.firstElementChild?.nextElementSibling).toContainElement(
-      screen.getByTestId("provider-card-desk"),
-    );
-
-    fireEvent.keyDown(window, { key: "Escape" });
-    await waitFor(() => expect(input).not.toBeInTheDocument());
-    expect(list.firstElementChild).toContainElement(
-      screen.getByTestId("provider-card-desk"),
-    );
   });
 
   it("filters providers with the search input", () => {
@@ -1180,11 +1185,12 @@ describe("ProviderList Component", () => {
         onDelete={vi.fn()}
         onDuplicate={vi.fn()}
         onOpenWebsite={vi.fn()}
-        onCreate={vi.fn()}
       />,
     );
 
-    expect(await screen.findByText("pi.empty.title")).toBeInTheDocument();
+    expect(
+      await screen.findByText("aistack.sections.aistackEmpty"),
+    ).toBeInTheDocument();
     expect(providerCardRenderSpy).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("button", { name: "provider.addProvider" }),
@@ -1532,11 +1538,10 @@ describe("ProviderList Component", () => {
         onDelete={vi.fn()}
         onDuplicate={vi.fn()}
         onOpenWebsite={vi.fn()}
-        onCreate={vi.fn()}
       />,
     );
 
-    await screen.findByText("pi.empty.title");
+    await screen.findByText("aistack.sections.aistackEmpty");
     expect(
       screen.queryByRole("button", { name: "provider.importCurrent" }),
     ).not.toBeInTheDocument();
@@ -1545,35 +1550,7 @@ describe("ProviderList Component", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("does not tell MiniMax Code users to click a missing import button", async () => {
-    renderWithQueryClient(
-      <ProviderList
-        providers={{}}
-        currentProviderId=""
-        appId="mcode"
-        onSwitch={vi.fn()}
-        onEdit={vi.fn()}
-        onDelete={vi.fn()}
-        onDuplicate={vi.fn()}
-        onOpenWebsite={vi.fn()}
-        onCreate={vi.fn()}
-      />,
-    );
-
-    await screen.findByText("mcode.empty.title");
-    expect(screen.getByText("mcode.empty.description")).toBeInTheDocument();
-    expect(
-      screen.queryByText("provider.noProvidersDescription"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "provider.importCurrent" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "provider.addProvider" }),
-    ).toBeInTheDocument();
-  });
-
-  it("shows the signed-in DeepSeek account as an official card under Added", async () => {
+  it("shows the signed-in DeepSeek account as a card under official sign-in", async () => {
     dshAccountStatusMock.mockReturnValue({
       data: { signedIn: true, expired: false, profile: { name: "Jason" } },
     });
@@ -1587,23 +1564,24 @@ describe("ProviderList Component", () => {
         onDelete={vi.fn()}
         onDuplicate={vi.fn()}
         onOpenWebsite={vi.fn()}
-        onCreate={vi.fn()}
       />,
     );
 
     expect(await screen.findByTestId("dsh-account-card")).toHaveTextContent(
       "Jason",
     );
-    expect(screen.getByText("providerCard.section.added")).toBeInTheDocument();
     expect(
-      screen.queryByText("providerCard.section.addedEmpty"),
+      screen.getByText("aistack.sections.officialTitle"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("aistack.sections.officialEmpty"),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "provider.addProvider" }),
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the empty state and no account card while signed out of DeepSeek", async () => {
+  it("keeps the official section empty and shows no account card while signed out of DeepSeek", async () => {
     dshAccountStatusMock.mockReturnValue({
       data: { signedIn: false, expired: false, profile: null },
     });
@@ -1617,12 +1595,11 @@ describe("ProviderList Component", () => {
         onDelete={vi.fn()}
         onDuplicate={vi.fn()}
         onOpenWebsite={vi.fn()}
-        onCreate={vi.fn()}
       />,
     );
 
     expect(
-      await screen.findByRole("button", { name: "provider.addProvider" }),
+      await screen.findByText("aistack.sections.officialEmpty"),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("dsh-account-card")).not.toBeInTheDocument();
   });

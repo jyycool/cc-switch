@@ -22,6 +22,7 @@ import {
   type ZoomLevel,
 } from "@/lib/interfacePrefs";
 import { TerminalSelect } from "@/components/settings/TerminalSettings";
+import { AiStackSettings } from "@/components/settings/AiStackSettings";
 import {
   SettingsBlock,
   SettingsCard,
@@ -46,6 +47,7 @@ export function GeneralSection({
 
   return (
     <>
+      <AiStackSettings />
       <SettingsBlock title={t("settings.general.appearance")}>
         <SettingsCard>
           <SettingsRow

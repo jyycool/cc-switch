@@ -1,28 +1,10 @@
 use crate::error::AppError;
-use std::collections::HashMap;
-use tauri::State;
-
-use super::run_db_task;
 use crate::openclaw_config;
-use crate::store::AppState;
+use std::collections::HashMap;
 
 // ============================================================================
 // OpenClaw Provider Commands (migrated from provider.rs)
 // ============================================================================
-
-/// Import providers from OpenClaw live config to database.
-///
-/// OpenClaw uses additive mode — users may already have providers
-/// configured in openclaw.json.
-#[tauri::command]
-pub async fn import_openclaw_providers_from_live(
-    state: State<'_, AppState>,
-) -> Result<usize, String> {
-    run_db_task(&state, |state| {
-        crate::services::provider::import_openclaw_providers_from_live(state)
-    })
-    .await
-}
 
 /// Get provider IDs in the OpenClaw live config.
 #[tauri::command]

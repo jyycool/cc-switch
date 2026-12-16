@@ -52,6 +52,13 @@ module.exports = {
           2: "var(--text-2)",
           3: "var(--text-3)",
         },
+        // AI-Stack 品牌蓝：充值、一键配置、当前 AI-Stack 卡
+        brand: {
+          DEFAULT: "#1677ff",
+          hover: "#4096ff",
+          soft: "rgba(22, 119, 255, 0.08)",
+          text: "#1677ff",
+        },
         action: {
           DEFAULT: "var(--action-bg)",
           fg: "var(--action-fg)",

@@ -9,7 +9,8 @@ export type ProviderCategory =
   | "custom" // 自定义
   | "local" // 本机推理服务（Ollama、LM Studio 等）
   | "omo" // Oh My OpenCode
-  | "omo-slim"; // Oh My OpenCode Slim
+  | "omo-slim" // Oh My OpenCode Slim
+  | "aistack"; // AI-Stack 一键配置
 
 /** 库里有、但存的数据读不出来的一条记录：只能删除，原始数据保持不动。 */
 export interface UnreadableEntry {

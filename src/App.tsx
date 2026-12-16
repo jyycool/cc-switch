@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
 import { invoke } from "@tauri-apps/api/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, MoreHorizontal, Plus, Search } from "lucide-react";
+import { ExternalLink, MoreHorizontal, Search } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Provider, VisibleApps } from "@/types";
 import { KNOWN_APP_TYPES, type AppTypeFilter } from "@/types/usage";
@@ -93,6 +93,7 @@ import { WindowControls } from "@/components/shell/WindowControls";
 import { APP_DISPLAY_NAME, AppGlyph } from "@/components/shell/AppGlyph";
 import { ProfileSwitcher } from "@/components/profiles/ProfileSwitcher";
 import { ProviderList } from "@/components/providers/ProviderList";
+import { AiStackHero } from "@/components/providers/AiStackHero";
 import {
   hasOpencodeDefinition,
   isNativeOpencodeConfig,
@@ -1529,17 +1530,6 @@ function App() {
                 </Button>
               </HoverTip>
             )}
-          {currentView === "providers" && (
-            <Button
-              variant="solid"
-              size="regular"
-              data-tour="add-provider"
-              onClick={() => openAddProvider(currentModeView)}
-            >
-              <Plus className="h-4 w-4" />
-              {t("provider.addProvider")}
-            </Button>
-          )}
           {currentView === "hermesMemory" && (
             <Suspense fallback={null}>
               <HermesMemorySaveButton />
@@ -1606,7 +1596,6 @@ function App() {
       activeApp === "copilot"
         ? setTerminalProvider
         : undefined,
-    onCreate: () => openAddProvider(currentModeView),
     searchOpen: providerSearchOpen,
     onSearchOpenChange: setProviderSearchOpen,
   };
@@ -1750,6 +1739,13 @@ function App() {
       <>
         {renderAppPageHeader()}
         {renderAppSegments()}
+        {currentView === "providers" && (
+          <AiStackHero
+            app={activeApp}
+            currentProvider={providers[currentProviderId]}
+            onOpenTerminal={listCallbacks.onOpenTerminal}
+          />
+        )}
         {isOpenClawView && openclawHealthWarnings.length > 0 && (
           <OpenClawHealthBanner warnings={openclawHealthWarnings} />
         )}

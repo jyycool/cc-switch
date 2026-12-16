@@ -7,8 +7,7 @@ use tauri::{Emitter, Manager, State};
 use super::run_db_task;
 use crate::app_config::AppType;
 use crate::error::AppError;
-use crate::provider::{ClaudeDesktopMode, Provider, ProviderMeta};
-use crate::provider_kind::ProviderKind;
+use crate::provider::{Provider, ProviderMeta};
 use crate::services::provider::{agy_direct, EditorSave, EditorView};
 use crate::services::{
     EndpointLatency, ProviderService, ProviderSortUpdate, SpeedtestService, SwitchResult,
@@ -344,18 +343,6 @@ pub fn import_default_config_test_hook(
 }
 
 #[tauri::command]
-pub async fn import_default_config(
-    state: State<'_, AppState>,
-    app: String,
-) -> Result<bool, String> {
-    let app_type = AppType::from_str(&app)?;
-    run_db_task(&state, move |state| {
-        import_default_config_internal(state, app_type)
-    })
-    .await
-}
-
-#[tauri::command]
 pub async fn get_claude_desktop_status(
     state: State<'_, AppState>,
 ) -> Result<crate::claude_desktop_config::ClaudeDesktopStatus, AppError> {
@@ -367,61 +354,6 @@ pub async fn get_claude_desktop_status(
 pub fn get_claude_desktop_default_routes(
 ) -> Vec<crate::claude_desktop_config::ClaudeDesktopDefaultRoute> {
     crate::claude_desktop_config::default_proxy_routes()
-}
-
-#[tauri::command]
-pub async fn import_claude_desktop_providers_from_claude(
-    state: State<'_, AppState>,
-) -> Result<usize, String> {
-    run_db_task(&state, import_claude_desktop_providers_from_claude_blocking).await
-}
-
-fn import_claude_desktop_providers_from_claude_blocking(state: &AppState) -> Result<usize, String> {
-    // 读不出来的 Claude 供应商没法转换，跳过；它在 Claude 那边原样保留。
-    let claude_providers = state
-        .db
-        .get_provider_rows(&AppType::Claude)?
-        .into_readable("从 Claude 导入 Claude Desktop 供应商");
-    let existing_ids = state.db.get_provider_ids(&AppType::ClaudeDesktop)?;
-
-    let mut imported = 0usize;
-    for provider in claude_providers.values() {
-        if existing_ids.contains(&provider.id) {
-            continue;
-        }
-
-        let mut desktop_provider = provider.clone();
-        desktop_provider.in_failover_queue = false;
-        let meta = desktop_provider.meta.get_or_insert_with(Default::default);
-
-        if crate::claude_desktop_config::is_compatible_direct_provider(provider)
-            && claude_provider_models_are_claude_safe(provider)
-        {
-            meta.claude_desktop_mode = Some(ClaudeDesktopMode::Direct);
-        } else if let Some(routes) = suggested_claude_desktop_routes(provider) {
-            meta.claude_desktop_mode = Some(ClaudeDesktopMode::Proxy);
-            meta.claude_desktop_model_routes = routes;
-        } else {
-            continue;
-        }
-
-        state
-            .db
-            .save_provider(&AppType::ClaudeDesktop, &desktop_provider)?;
-        imported += 1;
-    }
-
-    // Safety net: 用户可能手动删除过 claude-desktop-official seed。
-    // 用户主动点 import 是"重新整理 ClaudeDesktop 表"的隐式信号，把官方入口补回来。
-    // 失败只 warn，不影响 imported 主流程；imported 计数语义保持纯净。
-    if let Err(e) = state.db.ensure_official_seed_by_id(
-        crate::database::CLAUDE_DESKTOP_OFFICIAL_PROVIDER_ID,
-        AppType::ClaudeDesktop,
-    ) {
-        log::warn!("Failed to ensure claude-desktop-official seed during import: {e}");
-    }
-
-    Ok(imported)
 }
 
 #[tauri::command]
@@ -448,139 +380,6 @@ pub async fn ensure_grokbuild_official_provider(
         )
     })
     .await
-}
-
-fn claude_provider_models_are_claude_safe(provider: &Provider) -> bool {
-    let Some(env) = provider
-        .settings_config
-        .get("env")
-        .and_then(|value| value.as_object())
-    else {
-        return true;
-    };
-
-    [
-        "ANTHROPIC_MODEL",
-        "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-        "ANTHROPIC_DEFAULT_SONNET_MODEL",
-        "ANTHROPIC_DEFAULT_OPUS_MODEL",
-    ]
-    .into_iter()
-    .filter_map(|key| env.get(key).and_then(|value| value.as_str()))
-    .map(str::trim)
-    .filter(|value| !value.is_empty())
-    .all(crate::claude_desktop_config::is_claude_safe_model_id)
-}
-
-pub(crate) fn suggested_claude_desktop_routes(
-    provider: &Provider,
-) -> Option<std::collections::HashMap<String, crate::provider::ClaudeDesktopModelRoute>> {
-    let env = provider
-        .settings_config
-        .get("env")
-        .and_then(|value| value.as_object())?;
-    let mut routes = std::collections::HashMap::new();
-    let supports_1m_default = ProviderKind::declared(provider).is_none();
-
-    fn add_route(
-        routes: &mut std::collections::HashMap<String, crate::provider::ClaudeDesktopModelRoute>,
-        env: &serde_json::Map<String, serde_json::Value>,
-        route_key: &str,
-        env_key: &str,
-        supports_1m_default: bool,
-    ) {
-        let Some(raw_model) = env
-            .get(env_key)
-            .and_then(|value| value.as_str())
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-        else {
-            return;
-        };
-
-        // Claude 端 env 值可能带 [1M] 后缀；Claude Desktop schema 不接受后缀，
-        // 改用 supports1m 字段表达 1M 能力。在 import 边界做单向翻译。
-        let marker = crate::claude_desktop_config::ONE_M_CONTEXT_MARKER.as_bytes();
-        let raw_bytes = raw_model.as_bytes();
-        let has_1m_marker = raw_bytes.len() >= marker.len()
-            && raw_bytes[raw_bytes.len() - marker.len()..].eq_ignore_ascii_case(marker);
-        let stripped_model: &str = if has_1m_marker {
-            raw_model[..raw_model.len() - marker.len()].trim_end()
-        } else {
-            raw_model
-        };
-        if stripped_model.is_empty() {
-            return;
-        }
-        let effective_supports_1m = supports_1m_default || has_1m_marker;
-        let explicit_label_override = env
-            .get(&format!("{env_key}_NAME"))
-            .and_then(|value| value.as_str())
-            .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string);
-        let label_override = explicit_label_override.clone().or_else(|| {
-            (!crate::claude_desktop_config::is_claude_safe_model_id(stripped_model))
-                .then(|| stripped_model.to_string())
-        });
-
-        // 何时覆盖既有 label_override：原本为空 / 这次来的是 explicit _NAME /
-        // 既有值只是 stripped_model 派生的占位（被 explicit 或更具体的值挤掉）。
-        let should_overwrite = |existing: Option<&str>| {
-            existing.is_none()
-                || explicit_label_override.is_some()
-                || existing == Some(stripped_model)
-        };
-
-        let merge_into = |existing: &mut crate::provider::ClaudeDesktopModelRoute| {
-            let merged = existing.supports_1m.unwrap_or(false) || effective_supports_1m;
-            existing.supports_1m = Some(merged);
-            if should_overwrite(existing.label_override.as_deref()) {
-                existing.label_override = label_override.clone();
-            }
-        };
-
-        if let Some(existing) = routes
-            .values_mut()
-            .find(|existing| existing.model == stripped_model)
-        {
-            merge_into(existing);
-            return;
-        }
-
-        routes
-            .entry(route_key.to_string())
-            .and_modify(merge_into)
-            .or_insert_with(|| crate::provider::ClaudeDesktopModelRoute {
-                model: stripped_model.to_string(),
-                label_override,
-                supports_1m: Some(effective_supports_1m),
-            });
-    }
-
-    for spec in crate::claude_desktop_config::DEFAULT_PROXY_ROUTES {
-        add_route(
-            &mut routes,
-            env,
-            spec.route_id,
-            spec.env_key,
-            supports_1m_default,
-        );
-    }
-
-    // 三个 default env_key 全空时用 ANTHROPIC_MODEL 派生兜底路由。
-    if routes.is_empty() {
-        let primary_route = crate::claude_desktop_config::DEFAULT_PROXY_ROUTES[0].route_id;
-        add_route(
-            &mut routes,
-            env,
-            primary_route,
-            "ANTHROPIC_MODEL",
-            supports_1m_default,
-        );
-    }
-
-    (!routes.is_empty()).then_some(routes)
 }
 
 #[allow(non_snake_case)]
@@ -1134,16 +933,6 @@ pub async fn sync_universal_provider(
 }
 
 #[tauri::command]
-pub async fn import_opencode_providers_from_live(
-    state: State<'_, AppState>,
-) -> Result<usize, String> {
-    run_db_task(&state, |state| {
-        crate::services::provider::import_opencode_providers_from_live(state)
-    })
-    .await
-}
-
-#[tauri::command]
 pub fn get_opencode_live_provider_ids() -> Result<Vec<String>, AppError> {
     crate::opencode_config::get_providers().map(|providers| providers.keys().cloned().collect())
 }
@@ -1162,117 +951,6 @@ pub fn set_opencode_default_model(model: String) -> Result<(), AppError> {
 // ============================================================================
 // OpenClaw 专属命令 → 已迁移至 commands/openclaw.rs
 // ============================================================================
-
-#[cfg(test)]
-mod import_claude_desktop_tests {
-    use super::suggested_claude_desktop_routes;
-    use crate::provider::{Provider, ProviderMeta};
-    use serde_json::json;
-
-    fn make_provider(env: serde_json::Value, provider_type: Option<&str>) -> Provider {
-        let mut p = Provider::with_id(
-            "test-claude".to_string(),
-            "Test".to_string(),
-            json!({ "env": env }),
-            None,
-        );
-        if let Some(pt) = provider_type {
-            p.meta = Some(ProviderMeta {
-                provider_type: Some(pt.to_string()),
-                ..ProviderMeta::default()
-            });
-        }
-        p
-    }
-
-    #[test]
-    fn route_resolution_handles_1m_suffix_labels_and_provider_defaults() {
-        // [1M] suffix is stripped, claude-* prefix isn't duplicated, label_override is omitted for claude-*
-        let claude = make_provider(
-            json!({ "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-4-5-20250929[1M]" }),
-            None,
-        );
-        let routes = suggested_claude_desktop_routes(&claude).unwrap();
-        assert!(!routes.contains_key("claude-claude-sonnet-4-5-20250929"));
-        let r = routes.get("claude-sonnet-5").unwrap();
-        assert_eq!(r.model, "claude-sonnet-4-5-20250929");
-        assert_eq!(r.label_override, None);
-        assert_eq!(r.supports_1m, Some(true));
-
-        // Explicit model name overrides label; default provider_type defaults supports_1m to true
-        let named = make_provider(
-            json!({
-                "ANTHROPIC_DEFAULT_SONNET_MODEL": "kimi-k2",
-                "ANTHROPIC_DEFAULT_SONNET_MODEL_NAME": "Kimi K2",
-            }),
-            None,
-        );
-        let r = &suggested_claude_desktop_routes(&named).unwrap()["claude-sonnet-5"];
-        assert_eq!(r.model, "kimi-k2");
-        assert_eq!(r.label_override.as_deref(), Some("Kimi K2"));
-        assert_eq!(r.supports_1m, Some(true));
-
-        // github_copilot defaults supports_1m=false unless overridden by [1M] suffix
-        let copilot = make_provider(
-            json!({ "ANTHROPIC_DEFAULT_SONNET_MODEL": "gpt-5-codex" }),
-            Some("github_copilot"),
-        );
-        assert_eq!(
-            suggested_claude_desktop_routes(&copilot).unwrap()["claude-sonnet-5"].supports_1m,
-            Some(false)
-        );
-        let copilot_1m = make_provider(
-            json!({ "ANTHROPIC_DEFAULT_SONNET_MODEL": "gpt-5-codex[1M]" }),
-            Some("github_copilot"),
-        );
-        let r = &suggested_claude_desktop_routes(&copilot_1m).unwrap()["claude-sonnet-5"];
-        assert_eq!(r.model, "gpt-5-codex");
-        assert_eq!(r.supports_1m, Some(true));
-    }
-
-    #[test]
-    fn route_aggregation_merges_shared_upstream_and_falls_back_to_anthropic_model() {
-        // Shared upstream across aliases merges into one route with OR-aggregated supports_1m
-        let merged = make_provider(
-            json!({
-                "ANTHROPIC_DEFAULT_SONNET_MODEL": "MiniMax-M2[1M]",
-                "ANTHROPIC_DEFAULT_OPUS_MODEL": "MiniMax-M2",
-                "ANTHROPIC_DEFAULT_HAIKU_MODEL": "MiniMax-M2",
-            }),
-            Some("github_copilot"),
-        );
-        let routes = suggested_claude_desktop_routes(&merged).unwrap();
-        assert_eq!(routes.len(), 1);
-        let r = &routes["claude-sonnet-5"];
-        assert_eq!(r.model, "MiniMax-M2");
-        assert_eq!(r.supports_1m, Some(true));
-
-        // Distinct upstreams produce separate routes
-        let separate = make_provider(
-            json!({
-                "ANTHROPIC_DEFAULT_SONNET_MODEL": "GLM-4.6",
-                "ANTHROPIC_DEFAULT_OPUS_MODEL": "GLM-4-Air",
-                "ANTHROPIC_DEFAULT_HAIKU_MODEL": "GLM-4-Flash",
-            }),
-            None,
-        );
-        let routes = suggested_claude_desktop_routes(&separate).unwrap();
-        assert_eq!(routes.len(), 3);
-        assert_eq!(routes["claude-sonnet-5"].model, "GLM-4.6");
-        assert_eq!(routes["claude-opus-5"].model, "GLM-4-Air");
-        assert_eq!(routes["claude-haiku-4-5"].model, "GLM-4-Flash");
-
-        // ANTHROPIC_MODEL fallback triggers when all tier defaults are absent
-        let fallback = make_provider(json!({ "ANTHROPIC_MODEL": "kimi-k2" }), None);
-        let routes = suggested_claude_desktop_routes(&fallback).unwrap();
-        assert_eq!(routes.len(), 1);
-        assert_eq!(routes["claude-sonnet-5"].model, "kimi-k2");
-        assert_eq!(
-            routes["claude-sonnet-5"].label_override.as_deref(),
-            Some("kimi-k2")
-        );
-    }
-}
 
 #[cfg(test)]
 mod native_query_credentials_tests {

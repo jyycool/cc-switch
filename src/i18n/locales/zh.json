@@ -72,11 +72,11 @@
     "providers": {
       "title": "切换与管理供应商",
       "body": "每张卡片是一个供应商。点卡片右侧的「切换」就会写入该应用的配置文件；能同时用多家供应商的应用（如 OpenCode）按钮是「添加」和「移除」。系统托盘菜单里也能快速切换。",
-      "empty": "这个应用还没有供应商。可以先点击下方的「导入当前配置」或「添加供应商」创建第一张卡片，之后点卡片右侧的「切换」或「添加」即可使用。"
+      "empty": "这个应用还没有配置。点上方「一键配置 AI-Stack」即可自动添加；官方账号登录的配置会出现在「官方登录」一组。"
     },
     "add": {
-      "title": "添加供应商",
-      "body": "点这里新增供应商。常见服务商都准备好了预设，选中后只需填入 API Key；也支持自定义请求地址与模型。"
+      "title": "一键配置 AI-Stack",
+      "body": "点这里登录 AI-Stack，并自动给当前工具加上 AI-Stack 配置：同样的模型，更低的价格。"
     },
     "modes": {
       "title": "连接模式：直连、路由与聚合",
@@ -5944,6 +5944,57 @@
       "collectFirst": "Qoder 现在登着还没收录的 {{name}}，切换会覆盖它的登录。请先在授权中心收录。",
       "removeHint": "Qoder 同时只能登录一个账号，添加另一张官方卡即可切换",
       "statusLoading": "正在读取账号…"
+    }
+  },
+  "aistack": {
+    "tagline": "AI 编程工具中心",
+    "login": "登录 AI-Stack",
+    "loggingIn": "等待浏览器登录…",
+    "loginTitle": "AI-Stack 账号",
+    "loginHint": "登录后可一键把各个工具配置为 AI-Stack。",
+    "notConfiguredHint": "还没有填写 AI-Stack 的服务地址和 client_id，请先到设置里填写。",
+    "loginSuccess": "已登录 AI-Stack",
+    "logout": "退出登录",
+    "balance": "余额",
+    "balanceFailed": "余额查询失败",
+    "recharge": "充值",
+    "configureFor": "为 {{app}} 一键配置 AI-Stack",
+    "configureButton": "一键配置 AI-Stack",
+    "configured": "已配置 AI-Stack 并切换过去",
+    "configSaved": "AI-Stack 设置已保存",
+    "roles": {
+      "owner": "所有者",
+      "admin": "管理员",
+      "member": "成员"
+    },
+    "hero": {
+      "usingOfficial": "正在使用官方登录",
+      "usingAiStack": "正在使用 AI-Stack",
+      "usingOther": "当前配置",
+      "none": "还没有选择配置",
+      "pitch": "切换到 AI-Stack，同样的模型，更低的价格。",
+      "pitchActive": "已在使用 AI-Stack，余额在左下角查看。",
+      "openTerminal": "打开终端"
+    },
+    "sections": {
+      "connection": "连接方式",
+      "advanced": "高级设置",
+      "aistackTitle": "AI-STACK",
+      "aistackNote": "使用你的 AI-Stack API Key",
+      "aistackEmpty": "还没有 AI-Stack 配置，点上方「一键配置 AI-Stack」即可自动添加。",
+      "officialTitle": "官方登录",
+      "officialNote": "使用 {{app}} 官方账号或官方 API",
+      "officialEmpty": "没有官方登录配置。"
+    },
+    "settings": {
+      "title": "AI-Stack 账号",
+      "description": "登录 AI-Stack 使用的服务地址与应用标识，由 AI-Stack 平台管理员分配。",
+      "issuer": "服务地址（issuer）",
+      "clientId": "应用标识（client_id）",
+      "rechargeUrl": "充值页地址",
+      "rechargeUrlHint": "留空时打开服务地址",
+      "save": "保存",
+      "redirectHint": "请把本应用在 AI-Stack 平台登记为「公开客户端」，回调地址填 http://127.0.0.1/callback，权限包含 openid profile email tenant api_key。"
     }
   }
 }

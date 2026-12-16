@@ -55,11 +55,26 @@ vi.mock("@/hooks/useStreamCheck", () => ({
 
 const TAURI_ENDPOINT = "http://tauri.local";
 
+// 供应商页只列 AI-Stack 和官方登录两类，测试用的卡记成 AI-Stack 的
 const provider = (id: string): Provider => ({
   id,
   name: id,
   settingsConfig: {},
+  category: "aistack",
 });
+
+/** 模式在「高级设置」下拉里：先打开下拉，再点那一项 */
+async function pickMode(mode: "direct" | "route" | "stack") {
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: /aistack\.sections\.advanced/ }),
+  );
+  await user.click(
+    await screen.findByRole("menuitem", {
+      name: new RegExp(`mode\\.names\\.${mode}`),
+    }),
+  );
+}
 
 function mockMode(
   mode: AppMode,
@@ -439,8 +454,13 @@ describe("SwitchModePanel — Claude Desktop", () => {
     expect(
       await screen.findByLabelText("mode.status.routeLead map"),
     ).toBeInTheDocument();
+    await userEvent
+      .setup()
+      .click(
+        screen.getByRole("button", { name: /aistack\.sections\.advanced/ }),
+      );
     expect(
-      screen.getByRole("button", { name: /mode\.names\.stack/ }),
+      await screen.findByRole("menuitem", { name: /mode\.names\.stack/ }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();
     expect(failoverReads).toBe(0);
@@ -480,9 +500,7 @@ describe("SwitchModePanel — Claude Desktop", () => {
       kimi: provider("kimi"),
     });
 
-    await user.click(
-      await screen.findByRole("button", { name: /mode\.names\.stack/ }),
-    );
+    await pickMode("stack");
     await user.click(
       screen.getByRole("button", { name: "mode.activate.stack" }),
     );
@@ -648,9 +666,7 @@ describe("SwitchModePanel — mode layer", () => {
       kimi: provider("kimi"),
     });
 
-    await user.click(
-      await screen.findByRole("button", { name: /mode\.names\.stack/ }),
-    );
+    await pickMode("stack");
     await user.click(
       screen.getByRole("button", { name: "mode.activate.stack" }),
     );
@@ -720,9 +736,7 @@ describe("SwitchModePanel — mode layer", () => {
     const calls = captureTakeover();
     renderPanel("codex", { a: provider("a") });
 
-    await user.click(
-      await screen.findByRole("button", { name: /mode\.names\.stack/ }),
-    );
+    await pickMode("stack");
     await user.click(
       screen.getByRole("button", { name: "mode.activate.stack" }),
     );
@@ -745,9 +759,7 @@ describe("SwitchModePanel — mode layer", () => {
     const calls = captureTakeover();
     renderPanel("claude", { a: provider("a"), kimi: provider("kimi") });
 
-    await user.click(
-      await screen.findByRole("button", { name: /mode\.names\.stack/ }),
-    );
+    await pickMode("stack");
     // 行上只有名单的添加，「设为默认」在「更多」菜单里；没有会切模式的按钮
     const row = await screen.findByTestId("card-kimi");
     expect(
@@ -812,9 +824,7 @@ describe("SwitchModePanel — mode layer", () => {
       onSwitch,
     );
 
-    await user.click(
-      await screen.findByRole("button", { name: /mode\.names\.stack/ }),
-    );
+    await pickMode("stack");
     await user.click(await screen.findByTestId("menu-setDefault-kimi"));
 
     // 只记下选择：不进聚合、不走切换供应商
@@ -898,7 +908,7 @@ describe("SwitchModePanel — mode layer", () => {
 
     // 等模式读到了再换页签：生效的模式一变，查看的那格会跳回生效的那格
     await screen.findByLabelText("mode.status.routeLead a");
-    fireEvent.click(screen.getByRole("button", { name: /mode\.names\.stack/ }));
+    await pickMode("stack");
     // 默认和路由目标是同一个指针：路由中改它就是当场换路由，只能在切换时的确认框里选
     expect(await screen.findByTestId("menu-setDefault-kimi")).toBeDisabled();
   });
@@ -918,9 +928,7 @@ describe("SwitchModePanel — mode layer", () => {
     };
     renderPanel("codex", { account, kimi: provider("kimi") });
 
-    await user.click(
-      await screen.findByRole("button", { name: /mode\.names\.stack/ }),
-    );
+    await pickMode("stack");
     await user.click(
       await screen.findByRole("button", { name: "mode.activate.stack" }),
     );
@@ -944,9 +952,7 @@ describe("SwitchModePanel — mode layer", () => {
     const calls = captureTakeover();
     renderPanel("claude", { a: provider("a"), b: provider("b") });
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: /mode\.names\.route/ }),
-    );
+    await pickMode("route");
     // 行上没有进入路由的按钮，入口只有通知条
     await screen.findByTestId("card-b");
     expect(screen.getByTestId("card-b").querySelector("button")).toBeNull();
@@ -1007,7 +1013,7 @@ describe("SwitchModePanel — mode layer", () => {
       await screen.findByLabelText("mode.status.routeLead route"),
     ).toHaveTextContent("route");
     expect(screen.getByTestId("connection-header")).toHaveTextContent("route");
-    fireEvent.click(screen.getByRole("button", { name: "mode.names.direct" }));
+    await pickMode("direct");
     expect(
       screen.getByLabelText("mode.status.routeLead route"),
     ).toBeInTheDocument();

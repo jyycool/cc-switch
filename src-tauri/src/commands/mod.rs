@@ -1,4 +1,5 @@
 mod agy_account;
+mod aistack;
 mod auth;
 mod balance;
 mod claude_account;
@@ -54,6 +55,7 @@ mod provider_concurrency_tests;
 mod startup_tests;
 
 pub use agy_account::*;
+pub use aistack::*;
 pub use auth::*;
 pub use balance::*;
 pub use claude_account::*;

@@ -17,13 +17,13 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { toast } from "@/lib/toast";
+import { useQuery } from "@tanstack/react-query";
+import { AISTACK_CATEGORY } from "@/lib/api/aistack";
+import { APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
 import type { OpenClawProviderConfig, Provider } from "@/types";
 import { getOpencodeDeclaredModels } from "@/components/providers/forms/helpers/opencodeFormUtils";
 import type { AppId } from "@/lib/api";
 import { providersApi } from "@/lib/api/providers";
-import { CLAUDE_DESKTOP_STATUS_QUERY_KEY } from "@/lib/query/queries";
 import {
   extractErrorMessage,
   translatePiProviderMutationError,
@@ -40,7 +40,6 @@ import {
 import { useZcodeLiveProviderIds } from "@/hooks/useZcode";
 import { useStreamCheck } from "@/hooks/useStreamCheck";
 import { ProviderCard } from "@/components/providers/ProviderCard";
-import { ProviderEmptyState } from "@/components/providers/ProviderEmptyState";
 import { UnreadableEntriesNotice } from "@/components/common/UnreadableEntriesNotice";
 import {
   useCurrentOmoProviderId,
@@ -96,7 +95,6 @@ interface ProviderListProps {
   onConfigureUsage?: (provider: Provider) => void;
   onOpenWebsite: (url: string) => void;
   onOpenTerminal?: (provider: Provider) => void;
-  onCreate?: () => void;
   /** OpenClaw 的默认模型、Hermes 的当前供应商 */
   onSetAsDefault?: (provider: Provider, modelId?: string) => void;
   /** 切换式应用必传：按模式 tab 算卡片 */
@@ -126,7 +124,6 @@ export function ProviderList({
   onConfigureUsage,
   onOpenWebsite,
   onOpenTerminal,
-  onCreate,
   onSetAsDefault,
   switchMode,
   isLoading = false,
@@ -136,8 +133,20 @@ export function ProviderList({
 }: ProviderListProps) {
   const { t } = useTranslation();
   const { checkProvider, isChecking } = useStreamCheck(appId);
+  // 只列 AI-Stack 和官方登录两类，自定义供应商不再出现在列表里
+  const visibleProviders = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(providers).filter(
+          ([, provider]) =>
+            provider.category === AISTACK_CATEGORY ||
+            isOfficialAccount(appId, provider),
+        ),
+      ),
+    [providers, appId],
+  );
   const { sortedProviders, sensors, handleDragEnd } = useDragSort(
-    providers,
+    visibleProviders,
     appId,
   );
 
@@ -267,49 +276,6 @@ export function ProviderList({
     [checkProvider],
   );
 
-  const queryClient = useQueryClient();
-  const importMutation = useMutation({
-    mutationFn: async (): Promise<boolean> => {
-      if (appId === "opencode") {
-        return (await providersApi.importOpenCodeFromLive()) > 0;
-      }
-      if (appId === "openclaw") {
-        return (await providersApi.importOpenClawFromLive()) > 0;
-      }
-      if (appId === "hermes") {
-        return (await providersApi.importHermesFromLive()) > 0;
-      }
-      if (appId === "zcode") {
-        return (await providersApi.importZCodeFromLive()) > 0;
-      }
-      if (appId === "claude-desktop") {
-        return (await providersApi.importClaudeDesktopFromClaude()) > 0;
-      }
-      return providersApi.importDefault(appId);
-    },
-    onSuccess: (imported) => {
-      if (imported) {
-        queryClient.invalidateQueries({ queryKey: ["providers", appId] });
-        if (appId === "claude-desktop") {
-          queryClient.invalidateQueries({
-            queryKey: CLAUDE_DESKTOP_STATUS_QUERY_KEY,
-          });
-        }
-        toast.success(t("provider.importCurrentDescription"));
-      } else {
-        toast.info(t("provider.noProviders"));
-      }
-    },
-    onError: (error: unknown) => {
-      // Tauri invoke 的 reject 值是后端序列化出的纯字符串而非 Error 对象，
-      // 取 .message 只会得到 undefined（空 toast）。
-      toast.error(extractErrorMessage(error) || t("settings.importFailed"));
-      // 导入失败前也可能已产生需要上屏的副作用：GrokBuild 官方登录态下点
-      // 导入，命令层会先补种官方条目、随后才因 live 不可导入而报错。
-      queryClient.invalidateQueries({ queryKey: ["providers", appId] });
-    },
-  });
-
   const [searchTerm, setSearchTerm] = useState("");
   const [innerSearchOpen, setInnerSearchOpen] = useState(false);
   const isSearchOpen = searchOpen ?? innerSearchOpen;
@@ -402,7 +368,7 @@ export function ProviderList({
       .map((entry) => entry.provider);
   }, [searchKeyword, searchIndex, sortedProviders]);
 
-  const sections = useMemo<ProviderSection[]>(() => {
+  const builtSections = useMemo<ProviderSection[]>(() => {
     if (switchMode) {
       // 队列按没过滤的全部供应商剔掉已不存在的 id：序号和上下移要按完整队列算，
       // 搜索只决定画哪些卡
@@ -548,6 +514,33 @@ export function ProviderList({
     switchWorkBuddyAccount,
   ]);
 
+  // 直连视图和共存式应用：按「AI-Stack / 官方登录」两组排；路由、聚合视图保留它们自己的分组
+  const sections = useMemo<ProviderSection[]>(() => {
+    if (switchMode && switchMode.view !== "direct") return builtSections;
+    const items = builtSections.flatMap((section) => section.items);
+    const appName = APP_DISPLAY_NAME[appId];
+    return [
+      {
+        key: "aistack",
+        title: t("aistack.sections.aistackTitle"),
+        note: t("aistack.sections.aistackNote"),
+        emptyText: t("aistack.sections.aistackEmpty"),
+        items: items.filter(
+          (item) => item.provider.category === AISTACK_CATEGORY,
+        ),
+      },
+      {
+        key: "official",
+        title: t("aistack.sections.officialTitle"),
+        note: t("aistack.sections.officialNote", { app: appName }),
+        emptyText: t("aistack.sections.officialEmpty"),
+        items: items.filter(
+          (item) => item.provider.category !== AISTACK_CATEGORY,
+        ),
+      },
+    ];
+  }, [builtSections, switchMode, appId, t]);
+
   const piStateRawError =
     appHas(appId, "piFamily") && isPiCurrentStateError
       ? extractErrorMessage(piCurrentStateError)
@@ -616,31 +609,6 @@ export function ProviderList({
             className="h-[60px] w-full rounded-panel border border-dashed border-border bg-subtle"
           />
         ))}
-      </div>
-    );
-  }
-
-  if (sortedProviders.length === 0 && !dshAccountCard) {
-    return (
-      <div className="space-y-4">
-        {piStateErrorNotice}
-        {liveConfigErrorNotice}
-        {unreadableNotice}
-        <ProviderEmptyState
-          appId={appId}
-          onCreate={appHas(appId, "piFamily") ? undefined : onCreate}
-          onImport={
-            appHas(appId, "piFamily") ||
-            appId === "mcode" ||
-            appId === "kimi" ||
-            appId === "qoder" ||
-            appId === "dsh" ||
-            appId === "workbuddy" ||
-            appId === "codebuddy"
-              ? undefined
-              : () => importMutation.mutate()
-          }
-        />
       </div>
     );
   }
@@ -758,7 +726,7 @@ export function ProviderList({
   const liftLeadTitle =
     !hostedSearch &&
     Boolean(leadSection?.title) &&
-    (filteredProviders.length > 0 || showDshAccountCard);
+    (!searchKeyword || filteredProviders.length > 0 || showDshAccountCard);
   const showListHeader =
     !hostedSearch && (Boolean(leadSection?.title) || isSearchOpen);
 
@@ -783,7 +751,9 @@ export function ProviderList({
         </div>
       )}
 
-      {filteredProviders.length === 0 && !showDshAccountCard ? (
+      {searchKeyword &&
+      filteredProviders.length === 0 &&
+      !showDshAccountCard ? (
         <div className="rounded-panel border border-dashed border-border px-6 py-8 text-center text-body text-fg-2">
           {t("provider.noSearchResults", {
             defaultValue: "No providers match your search.",
@@ -801,13 +771,18 @@ export function ProviderList({
               {section.title && !(index === 0 && liftLeadTitle) && (
                 <div className="pt-1">{renderSectionTitle(section)}</div>
               )}
-              {section.key === "added" &&
+              {section.key === "official" &&
                 showDshAccountCard &&
                 dshAccountCard && <DshAccountCard status={dshAccountCard} />}
               {section.items.length === 0 &&
               section.emptyText &&
-              !(section.key === "added" && showDshAccountCard) ? (
-                <div className="rounded-panel border border-dashed border-border px-4 py-3 text-caption text-fg-3">
+              !(section.key === "official" && showDshAccountCard) ? (
+                <div
+                  data-tour={
+                    section.key === "aistack" ? "provider-empty" : undefined
+                  }
+                  className="rounded-panel border border-dashed border-border px-4 py-3 text-caption text-fg-3"
+                >
                   {section.emptyText}
                 </div>
               ) : (

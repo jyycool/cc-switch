@@ -64,7 +64,6 @@ type ListCallbacks = Pick<
   | "onConfigureUsage"
   | "onOpenWebsite"
   | "onOpenTerminal"
-  | "onCreate"
   | "searchOpen"
   | "onSearchOpenChange"
 >;

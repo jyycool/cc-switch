@@ -72,11 +72,11 @@
     "providers": {
       "title": "Switch & manage providers",
       "body": "Each card is a provider. Click Switch on the right of a card to write it into that app's config file. Apps that can use several providers at once (such as OpenCode) show Add and Remove instead. You can also switch quickly from the tray menu.",
-      "empty": "This app has no providers yet. Click “Import current” or “Add provider” below to create your first card, then click Switch or Add on the right of the card to use it."
+      "empty": "This app has no configuration yet. Click “Set up AI-Stack” above to add one automatically; official sign-in configurations appear under “Official sign-in”."
     },
     "add": {
-      "title": "Add a provider",
-      "body": "Click here to add a provider. Presets are ready for common services—pick one and paste your API key, or enter a custom endpoint and models."
+      "title": "Set up AI-Stack",
+      "body": "Click here to sign in to AI-Stack and add an AI-Stack configuration to this tool automatically: the same models, at a lower price."
     },
     "modes": {
       "title": "Connection modes",
@@ -5944,6 +5944,57 @@
       "collectFirst": "Qoder is signed in as {{name}}, which isn't saved yet. Switching would overwrite that sign-in, so save it in the Authorization Center first.",
       "removeHint": "Qoder can sign in to one account at a time. Add another official card to switch",
       "statusLoading": "Loading accounts…"
+    }
+  },
+  "aistack": {
+    "tagline": "AI coding tool hub",
+    "login": "Sign in to AI-Stack",
+    "loggingIn": "Waiting for browser sign-in…",
+    "loginTitle": "AI-Stack account",
+    "loginHint": "Sign in to set up every tool with AI-Stack in one click.",
+    "notConfiguredHint": "The AI-Stack server address and client_id are not set yet. Fill them in under Settings first.",
+    "loginSuccess": "Signed in to AI-Stack",
+    "logout": "Sign out",
+    "balance": "Balance",
+    "balanceFailed": "Could not load balance",
+    "recharge": "Top up",
+    "configureFor": "Set up AI-Stack for {{app}}",
+    "configureButton": "Set up AI-Stack",
+    "configured": "AI-Stack is set up and in use",
+    "configSaved": "AI-Stack settings saved",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "member": "Member"
+    },
+    "hero": {
+      "usingOfficial": "Using official sign-in",
+      "usingAiStack": "Using AI-Stack",
+      "usingOther": "Current configuration",
+      "none": "No configuration selected",
+      "pitch": "Switch to AI-Stack: the same models, at a lower price.",
+      "pitchActive": "AI-Stack is in use. Check your balance at the bottom left.",
+      "openTerminal": "Open terminal"
+    },
+    "sections": {
+      "connection": "Connection",
+      "advanced": "Advanced",
+      "aistackTitle": "AI-STACK",
+      "aistackNote": "Uses your AI-Stack API key",
+      "aistackEmpty": "No AI-Stack configuration yet. Click “Set up AI-Stack” above to add one automatically.",
+      "officialTitle": "Official sign-in",
+      "officialNote": "Uses your {{app}} official account or official API",
+      "officialEmpty": "No official sign-in configuration."
+    },
+    "settings": {
+      "title": "AI-Stack account",
+      "description": "The server address and app ID used to sign in to AI-Stack, issued by the AI-Stack platform admin.",
+      "issuer": "Server address (issuer)",
+      "clientId": "App ID (client_id)",
+      "rechargeUrl": "Top-up page",
+      "rechargeUrlHint": "Leave empty to open the server address",
+      "save": "Save",
+      "redirectHint": "Register this app on AI-Stack as a public client with the redirect URI http://127.0.0.1/callback and the scopes openid profile email tenant api_key."
     }
   }
 }
