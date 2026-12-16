@@ -2205,46 +2205,6 @@ mod integration_tests {
 
     #[test]
     #[serial]
-    fn key_profile_sessions_are_listed_and_resume_with_their_provider() {
-        let _home = HomeGuard::new();
-        let db = Database::memory().unwrap();
-        let row = relay("relay one");
-        db.save_provider(&AppType::Agy, &row).unwrap();
-        let launch = prepare_launch(&row.id, &row.settings_config).unwrap();
-        let dir = launch.gemini_dir.unwrap();
-        let logs = dir.join("antigravity-cli/brain/abc-123/.system_generated/logs");
-        fs::create_dir_all(&logs).unwrap();
-        fs::write(
-            logs.join("transcript_full.jsonl"),
-            r#"{"step_index":0,"type":"USER_INPUT","content":"hi"}"#,
-        )
-        .unwrap();
-
-        let sessions = crate::session_manager::providers::agy::scan_sessions();
-        assert_eq!(sessions.len(), 1);
-        let command = sessions[0].resume_command.clone().unwrap();
-        assert!(!command.contains("fixture"), "{command}");
-        assert_eq!(command, resume_command(Some(&dir), "abc-123"));
-        let (found, id) = agy_direct::key_resume_target(&db, &command)
-            .unwrap()
-            .unwrap();
-        assert_eq!(found.id, "relay one");
-        assert_eq!(id, "abc-123");
-        // Login sessions and tampered ids are left to the plain command.
-        assert!(
-            agy_direct::key_resume_target(&db, "agy --conversation=abc-123")
-                .unwrap()
-                .is_none()
-        );
-        assert!(
-            agy_direct::key_resume_target(&db, &format!("{command}; rm -rf /"))
-                .unwrap()
-                .is_none()
-        );
-    }
-
-    #[test]
-    #[serial]
     fn login_launch_uses_native_agy_without_a_private_profile() {
         let _home = HomeGuard::new();
         let row = provider(

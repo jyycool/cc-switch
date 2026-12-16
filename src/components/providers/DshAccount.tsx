@@ -28,11 +28,6 @@ export const DSH_ACCOUNT_STATUS_KEY = ["dsh-account-status"] as const;
 
 let dshForceRefreshEpoch = 0;
 
-/** 授权中心「全部刷新」时调用：只手动查询时，下一次查询也去平台查资料和余额。 */
-export function markDshForceRefresh() {
-  dshForceRefreshEpoch += 1;
-}
-
 /**
  * 登录状态，自动查询时连同资料和余额。余额算官方额度：只手动查询时只读本机登录，
  * 点 ↻ 或「全部刷新」才去平台查。

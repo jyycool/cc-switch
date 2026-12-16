@@ -4527,48 +4527,6 @@ fn scan_skills_from_archive_enforces_cumulative_metadata_budget() {
     );
 }
 
-#[tokio::test]
-async fn persist_resolved_branch_guards_host_branch_and_symref_provenance() {
-    let remote = tempdir().expect("remote repo");
-    write_skill(&remote.path().join("pdf"), "pdf");
-    let db = Database::memory().expect("memory db");
-    let orig = SkillRepo {
-        host: "old.example.com".to_string(),
-        owner: "team".to_string(),
-        name: "skills".to_string(),
-        branch: "HEAD".to_string(),
-        enabled: true,
-    };
-    db.save_skill_repo(&orig).unwrap();
-
-    // 1. 仅走本地回退（非 symref）时不永久改写 HEAD
-    let service = SkillService {
-        repo_fixture: Some(remote.path().to_path_buf()),
-        ..SkillService::new()
-    };
-    let report = service
-        .discover_available_for_db(&db, false)
-        .await
-        .expect("discover for db");
-    assert_eq!(report.skills.len(), 1);
-    assert_eq!(db.get_skill_repos().unwrap()[0].branch, "HEAD");
-
-    // 2. 同名仓库已被替换到另一主机时，旧主机的 symref 解析结果不得改写新主机
-    let replaced = SkillRepo {
-        host: "new.example.com".to_string(),
-        ..orig.clone()
-    };
-    db.save_skill_repo(&replaced).unwrap();
-    SkillService::persist_resolved_branch(&db, &orig, "old-default");
-    let current = &db.get_skill_repos().unwrap()[0];
-    assert_eq!(current.host, "new.example.com");
-    assert_eq!(current.branch, "HEAD");
-
-    // 3. 主机、原始哨兵分支与启用状态一致时，回写成功
-    SkillService::persist_resolved_branch(&db, &replaced, "develop");
-    assert_eq!(db.get_skill_repos().unwrap()[0].branch, "develop");
-}
-
 #[test]
 #[serial_test::serial]
 fn discovery_disk_cache_round_trips_and_scrubs_on_token_change() {

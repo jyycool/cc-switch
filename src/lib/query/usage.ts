@@ -400,16 +400,6 @@ export function useSessionUsageLastSync(options?: UsageQueryOptions) {
   });
 }
 
-/** 单个会话的用量汇总（会话阅读页头部），只数会话日志导入的行。 */
-export function useSessionUsageSummary(appType: string, sessionId: string) {
-  return useQuery({
-    queryKey: usageKeys.session(appType, sessionId),
-    queryFn: () => usageApi.getSessionUsageSummary(appType, sessionId),
-    refetchInterval: DEFAULT_REFETCH_INTERVAL_MS,
-    refetchIntervalInBackground: false,
-  });
-}
-
 export function useModelPricing() {
   return useQuery({
     queryKey: usageKeys.pricing(),

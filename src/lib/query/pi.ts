@@ -2,12 +2,6 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { piApi } from "@/lib/api/pi";
 import type { AppIdWith } from "@/config/appSpecs";
 
-export const piKeys = {
-  all: ["pi"] as const,
-  currentState: ["pi", "currentState"] as const,
-  sessionDiscovery: ["pi", "sessionDiscovery"] as const,
-};
-
 export const invalidatePiProviderCaches = async (
   queryClient: QueryClient,
   app: AppIdWith<"piFamily"> = "pi",

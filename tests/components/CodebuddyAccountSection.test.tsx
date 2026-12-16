@@ -10,7 +10,6 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CodebuddyAccountSection } from "@/components/providers/forms/CodebuddyAccountSection";
 import { codebuddyRegion } from "@/components/providers/forms/CodebuddyLogin";
-import { RefreshAllQuotaButton } from "@/components/settings/auth/RefreshAllQuotaButton";
 import { setProviders } from "../msw/state";
 import { createTestQueryClient } from "../utils/testQueryClient";
 
@@ -454,33 +453,5 @@ describe("CodebuddyAccountSection", () => {
     );
     const dialog = await screen.findByRole("alertdialog");
     expect(within(dialog).getByText(/Alice Official Card/)).toBeInTheDocument();
-  });
-
-  it("refreshes CodeBuddy quotas past the cache when Refresh All is clicked", async () => {
-    const auth = baseAuth();
-    auth.accounts = [account("100", "www.codebuddy.cn", "alice")];
-    mocks.useManagedAuth.mockReturnValue(auth);
-    render(
-      <>
-        <RefreshAllQuotaButton />
-        <CodebuddyAccountSection />
-      </>,
-    );
-
-    await screen.findByRole("meter", { name: "积分: 150" });
-    expect(mocks.quota).toHaveBeenCalledWith(
-      "100@www.codebuddy.cn",
-      "zh",
-      false,
-    );
-
-    await userEvent.click(screen.getByRole("button", { name: "全部刷新" }));
-    await waitFor(() =>
-      expect(mocks.quota).toHaveBeenCalledWith(
-        "100@www.codebuddy.cn",
-        "zh",
-        true,
-      ),
-    );
   });
 });

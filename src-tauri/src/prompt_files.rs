@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use crate::app_config::AppType;
 use crate::codex_config::get_codex_auth_path;
@@ -80,31 +80,6 @@ pub fn prompt_file_path(app: &AppType) -> Result<PathBuf, AppError> {
     Ok(base_dir.join(filename))
 }
 
-/// 返回指定应用提示词文件所在的目录。
-pub fn prompt_dir(app: &AppType) -> Result<PathBuf, AppError> {
-    prompt_dir_from_path(&prompt_file_path(app)?)
-}
-
-fn prompt_dir_from_path(path: &Path) -> Result<PathBuf, AppError> {
-    path.parent()
-        .filter(|parent| !parent.as_os_str().is_empty())
-        .map(Path::to_path_buf)
-        .ok_or_else(|| AppError::Message(format!("无法解析提示词目录: {}", path.display())))
-}
-
-/// 把用户主目录前缀换成 `~`，给界面显示用（复制路径仍用完整路径）。
-pub fn display_path(path: &Path) -> String {
-    display_path_with_home(path, &crate::config::get_home_dir())
-}
-
-fn display_path_with_home(path: &Path, home: &Path) -> String {
-    match path.strip_prefix(home) {
-        Ok(rest) if rest.as_os_str().is_empty() => "~".to_string(),
-        Ok(rest) => format!("~{}{}", std::path::MAIN_SEPARATOR, rest.display()),
-        Err(_) => path.display().to_string(),
-    }
-}
-
 fn get_base_dir_with_fallback(primary_path: PathBuf, fallback_dir: &str) -> PathBuf {
     primary_path
         .parent()
@@ -125,26 +100,6 @@ mod tests {
     }
 
     #[test]
-    fn display_path_shortens_the_home_prefix_only() {
-        let home = Path::new("/Users/me");
-        let sep = std::path::MAIN_SEPARATOR;
-        assert_eq!(
-            display_path_with_home(&home.join(".hermes").join("SOUL.md"), home),
-            format!("~{sep}.hermes{sep}SOUL.md")
-        );
-        assert_eq!(display_path_with_home(home, home), "~");
-        assert_eq!(
-            display_path_with_home(Path::new("/opt/hermes/SOUL.md"), home),
-            "/opt/hermes/SOUL.md"
-        );
-        // 只认整段目录前缀，不把 /Users/meow 当成 /Users/me 下面
-        assert_eq!(
-            display_path_with_home(Path::new("/Users/meow/SOUL.md"), home),
-            "/Users/meow/SOUL.md"
-        );
-    }
-
-    #[test]
     fn hermes_prompt_file_uses_soul_md() {
         let path = prompt_file_path(&AppType::Hermes).expect("Hermes prompt path");
 
@@ -161,64 +116,6 @@ mod tests {
         assert_eq!(
             path.file_name().and_then(|name| name.to_str()),
             Some("AGENTS.md")
-        );
-    }
-
-    #[test]
-    fn get_base_dir_with_fallback_uses_parent_or_home_fallback() {
-        let primary = Path::new("custom").join("settings.json");
-        assert_eq!(
-            get_base_dir_with_fallback(primary, ".claude"),
-            PathBuf::from("custom")
-        );
-        assert_eq!(
-            get_base_dir_with_fallback(PathBuf::new(), ".claude"),
-            crate::config::get_home_dir().join(".claude")
-        );
-    }
-
-    #[test]
-    #[serial_test::serial]
-    fn prompt_dir_matches_prompt_file_parent_for_all_apps() {
-        let _home = crate::test_support::TestHome::new();
-        let _env = crate::test_support::EnvVars::new()
-            .remove("PI_CODING_AGENT_DIR")
-            .remove("PI_CONFIG_DIR")
-            .remove("PI_PROFILE")
-            .remove("OMP_PROFILE")
-            .remove("HERMES_HOME")
-            .remove("MINIMAX_DATA_DIR")
-            .remove("MAVIS_DATA_DIR")
-            .remove("DSH_HOME")
-            .remove("KIMI_CODE_HOME")
-            .remove("CODEBUDDY_CONFIG_DIR")
-            .remove("COPILOT_HOME")
-            .remove("WORKBUDDY_CONFIG_DIR")
-            .remove("QODER_CONFIG_DIR")
-            .remove("QODERCN_CONFIG_DIR");
-        for app in AppType::all() {
-            if matches!(app, AppType::ClaudeDesktop) {
-                assert!(prompt_dir(&app).is_err());
-                continue;
-            }
-            let file_path = prompt_file_path(&app).expect("prompt file path");
-            let dir = prompt_dir(&app).expect("prompt dir");
-            assert_eq!(dir, file_path.parent().expect("prompt file parent"));
-        }
-    }
-
-    #[test]
-    fn prompt_dir_from_path_rejects_paths_without_parent_dir() {
-        assert!(prompt_dir_from_path(Path::new("")).is_err());
-        assert!(prompt_dir_from_path(Path::new("AGENTS.md")).is_err());
-        assert_eq!(
-            prompt_dir_from_path(Path::new("/AGENTS.md")).expect("root parent"),
-            PathBuf::from("/")
-        );
-        assert_eq!(
-            prompt_dir_from_path(Path::new("/Users/me/.gemini/config/AGENTS.md"))
-                .expect("nested parent"),
-            PathBuf::from("/Users/me/.gemini/config")
         );
     }
 }

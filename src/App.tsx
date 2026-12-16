@@ -12,13 +12,7 @@ import { useTranslation } from "react-i18next";
 import { toast } from "@/lib/toast";
 import { invoke } from "@tauri-apps/api/core";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  ExternalLink,
-  KeyRound,
-  MoreHorizontal,
-  Plus,
-  Search,
-} from "lucide-react";
+import { ExternalLink, MoreHorizontal, Plus, Search } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Provider, VisibleApps } from "@/types";
 import { KNOWN_APP_TYPES, type AppTypeFilter } from "@/types/usage";
@@ -35,7 +29,7 @@ import { proxyKeys } from "@/lib/query/proxy";
 import { piApi } from "@/lib/api/pi";
 import { providersApi } from "@/lib/api/providers";
 import { settingsApi } from "@/lib/api/settings";
-import type { AppId, AuthCenterTarget, ProviderSwitchEvent } from "@/lib/api";
+import type { AppId, ProviderSwitchEvent } from "@/lib/api";
 import {
   ENV_CHECK_APPS,
   checkAllEnvConflicts,
@@ -106,8 +100,6 @@ import {
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { OpenTerminalDialog } from "@/components/providers/OpenTerminalDialog";
 import { discardUnsavedChanges, hasUnsavedChanges } from "@/lib/unsavedChanges";
-import { RefreshAllQuotaButton } from "@/components/settings/auth/RefreshAllQuotaButton";
-import { AuthSectionsControl } from "@/components/settings/auth/AuthSectionsControl";
 import {
   checkToolUpdatesInBackground,
   useToolUpdatesAvailable,
@@ -119,10 +111,8 @@ import type { AppMode, StartupAttachFailure } from "@/types/proxy";
 import { DeepLinkImportDialog } from "@/components/DeepLinkImportDialog";
 import { FirstRunNoticeDialog } from "@/components/FirstRunNoticeDialog";
 import { WhatsNewNotice } from "@/components/WhatsNewDialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HoverTip } from "@/components/ui/hover-tip";
-import { HelpTip } from "@/components/ui/help-tip";
 import { PageTabs } from "@/components/ui/page-tabs";
 import {
   DropdownMenu,
@@ -143,12 +133,7 @@ import { qoderEdition, qoderToolId } from "@/config/qoder";
 import { EditProviderHost } from "@/components/providers/EditProviderHost";
 import { preloadOnIdle } from "@/lib/preloadOnIdle";
 import { useCreateEditProviderStore } from "@/components/providers/editProviderStore";
-import {
-  APP_IDS,
-  APP_IDS_WITH,
-  type AppIdWith,
-  appHas,
-} from "@/config/appSpecs";
+import { APP_IDS, type AppIdWith, appHas } from "@/config/appSpecs";
 
 // Keep the provider page and event listeners ready at startup. Editors, charts
 // and secondary pages are loaded when the user first opens them.
@@ -164,11 +149,6 @@ const SettingsPage = lazy(() =>
     default: m.SettingsPage,
   })),
 );
-const AuthCenterPanel = lazy(() =>
-  import("@/components/settings/AuthCenterPanel").then((m) => ({
-    default: m.AuthCenterPanel,
-  })),
-);
 const AppsPage = lazy(() =>
   import("@/components/apps/AppsPage").then((m) => ({ default: m.AppsPage })),
 );
@@ -177,22 +157,7 @@ const UsagePage = lazy(() =>
     default: m.UsagePage,
   })),
 );
-const SessionManagerPage = lazy(() =>
-  import("@/components/sessions/SessionManagerPage").then((m) => ({
-    default: m.SessionManagerPage,
-  })),
-);
 const UsageScriptModal = lazy(() => import("@/components/UsageScriptModal"));
-const UnifiedMcpPanel = lazy(() => import("@/components/mcp/UnifiedMcpPanel"));
-const PromptPanel = lazy(() => import("@/components/prompts/PromptPanel"));
-const UnifiedSkillsPanel = lazy(
-  () => import("@/components/skills/UnifiedSkillsPanel"),
-);
-const PluginsPage = lazy(() =>
-  import("@/components/plugins/PluginsPage").then((m) => ({
-    default: m.PluginsPage,
-  })),
-);
 const WorkspaceFilesPanel = lazy(
   () => import("@/components/workspace/WorkspaceFilesPanel"),
 );
@@ -244,7 +209,6 @@ function App() {
   const { hasUpdate } = useUpdate();
 
   const [activeApp, setActiveApp] = useState<AppId>(getInitialApp);
-  const sharedFeatureApp = sharedFeatureAppOf(activeApp);
   const [currentView, setCurrentView] = useState<View>(readStoredView);
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection>("general");
@@ -253,25 +217,11 @@ function App() {
   const settingsReturnViewRef = useRef<View>("providers");
   const [openclawConfigTab, setOpenclawConfigTab] =
     useState<OpenClawConfigTab>("env");
-  const [promptsApp, setPromptsApp] = useState<AppId>(() =>
-    appHas(sharedFeatureApp, "prompts") ? sharedFeatureApp : "claude",
-  );
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [hasOpenedAdd, setHasOpenedAdd] = useState(false);
-  const [authScrollTarget, setAuthScrollTarget] =
-    useState<AuthCenterTarget | null>(null);
   useEffect(() => {
     if (isAddOpen) setHasOpenedAdd(true);
   }, [isAddOpen]);
-  useEffect(() => {
-    if (currentView !== "auth") {
-      setAuthScrollTarget(null);
-    }
-  }, [currentView]);
-  const handleOpenAuthCenter = useCallback((target: AuthCenterTarget) => {
-    setAuthScrollTarget(target);
-    setCurrentView("auth");
-  }, []);
   // 供应商搜索面板：页头按钮和 ⌘F 都能打开；换应用或离开供应商页就收起
   const [providerSearchOpen, setProviderSearchOpen] = useState(false);
   const [connectionStatusSlot, setConnectionStatusSlot] =
@@ -298,9 +248,6 @@ function App() {
     providerId: string;
     nonce: number;
   } | null>(null);
-  const [mcpManagementBusy, setMcpManagementBusy] = useState(false);
-  const [skillsNavigationBusy, setSkillsNavigationBusy] = useState(false);
-  const [promptNavigationBusy, setPromptNavigationBusy] = useState(false);
 
   useEffect(() => {
     storeView(currentView);
@@ -971,17 +918,12 @@ function App() {
   }, [activeApp]);
 
   const currentViewRef = useRef(currentView);
-  const managementBusy =
-    mcpManagementBusy || skillsNavigationBusy || promptNavigationBusy;
-  const managementBusyRef = useRef(false);
-  managementBusyRef.current = managementBusy;
 
   useEffect(() => {
     currentViewRef.current = currentView;
   }, [currentView]);
 
   // ─── 导航 ───────────────────────────────────────────────────────────────
-  // MCP / Skills / 提示词在进行中的操作会锁住导航（卸载面板会丢掉进行中的状态）
 
   // 添加 / 编辑 / 用量脚本面板只盖住内容区，侧栏还能点。离开当前页就把它们关掉：
   // 面板的 appId 跟着 activeApp 走，开着切应用会把 A 应用的供应商保存进 B 应用
@@ -1003,7 +945,6 @@ function App() {
     section: SettingsSection = "general",
     appConfigTarget?: AppId,
   ) => {
-    if (managementBusyRef.current) return;
     if (confirmLeave(() => openSettings(section, appConfigTarget))) return;
     closeProviderPanels();
     if (currentViewRef.current !== "settings") {
@@ -1019,7 +960,6 @@ function App() {
   };
 
   const selectApp = (app: AppId) => {
-    if (managementBusyRef.current) return;
     if (confirmLeave(() => selectApp(app))) return;
     closeProviderPanels();
     setActiveApp(app);
@@ -1032,17 +972,10 @@ function App() {
       openSettings("general");
       return;
     }
-    if (managementBusyRef.current) return;
     // 再点当前页不会离开：不弹确认，也不能清掉编辑页的未保存登记
     if (currentViewRef.current === page) return;
     if (confirmLeave(() => openPage(page))) return;
     closeProviderPanels();
-    if (page === "prompts" && currentViewRef.current !== "prompts") {
-      // 提示词页默认选中侧栏里最后选的那个应用
-      setPromptsApp(
-        appHas(sharedFeatureApp, "prompts") ? sharedFeatureApp : "claude",
-      );
-    }
     setCurrentView(page);
   };
   useTrayAppPageSeen(currentView === "providers" ? activeApp : null);
@@ -1065,7 +998,7 @@ function App() {
         });
       }
     };
-    if (managementBusyRef.current || !confirmLeave(navigate)) navigate();
+    if (!confirmLeave(navigate)) navigate();
   });
 
   // 侧栏、⌘K 进用量统计、会话看全部应用；只有应用页 ⋯ 进来时带应用筛选
@@ -1076,15 +1009,12 @@ function App() {
       return;
     }
     if (page === "usage") setUsageAppFilter("all");
-    if (page === "sessions") setSessionsAppFilter("all");
     openPage(page);
   };
 
   const openSettingsRef = useRef(openSettings);
   openSettingsRef.current = openSettings;
   const [usageAppFilter, setUsageAppFilter] = useState<AppTypeFilter>("all");
-  // 会话页的初始应用筛选：重启恢复到会话页时也是「全部应用」
-  const [sessionsAppFilter, setSessionsAppFilter] = useState<string>("all");
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -1115,14 +1045,10 @@ function App() {
 
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (document.body.style.overflow === "hidden") return;
-      if (managementBusyRef.current) return;
       if (isTextEditableTarget(event.target)) return;
 
       const view = currentViewRef.current;
-      if (view === "skillsDiscovery") {
-        event.preventDefault();
-        setCurrentView("skills");
-      } else if (view === "settings") {
+      if (view === "settings") {
         event.preventDefault();
         setCurrentView(settingsReturnViewRef.current);
       }
@@ -1506,14 +1432,6 @@ function App() {
         </DropdownMenuTrigger>
       </HoverTip>
       <DropdownMenuContent align="end" className="min-w-[180px]">
-        <DropdownMenuItem
-          onSelect={() => {
-            setSessionsAppFilter(sharedFeatureApp);
-            openPage("sessions");
-          }}
-        >
-          {t("appPage.viewSessions")}
-        </DropdownMenuItem>
         {activeUsageApp && (
           <DropdownMenuItem
             onSelect={() => {
@@ -1851,100 +1769,6 @@ function App() {
             onOpenRoutingSettings={() => openSettings("routing")}
           />
         );
-      case "auth":
-        return (
-          <>
-            <AppPageHeader
-              icon={<KeyRound className="h-5 w-5" strokeWidth={1.5} />}
-              title={t("nav.auth")}
-              titleExtra={
-                <>
-                  <HelpTip title={t("authCenter.helpTitle")}>
-                    {t("settings.authCenter.description")}
-                  </HelpTip>
-                  <Badge
-                    variant="outline"
-                    className="ms-1 h-5 px-1.5 text-badge font-medium"
-                  >
-                    {t("settings.authCenter.beta", { defaultValue: "Beta" })}
-                  </Badge>
-                </>
-              }
-              actions={
-                <div className="inline-flex items-center gap-1.5">
-                  <AuthSectionsControl
-                    onHideSection={(target) => {
-                      setAuthScrollTarget((prev) =>
-                        prev === target ? null : prev,
-                      );
-                    }}
-                  />
-                  <span data-tour="auth-refresh" className="inline-flex">
-                    <RefreshAllQuotaButton />
-                  </span>
-                </div>
-              }
-            />
-            <div
-              id="main-content"
-              className="min-h-0 flex-1 overflow-y-auto scroll-stable"
-            >
-              <div className="px-6 pb-10 pt-4">
-                <AuthCenterPanel
-                  authScrollTarget={authScrollTarget}
-                  showIntro={false}
-                />
-              </div>
-            </div>
-          </>
-        );
-      case "mcp":
-        return (
-          <UnifiedMcpPanel onInteractionBlockedChange={setMcpManagementBusy} />
-        );
-      case "skills":
-      case "skillsDiscovery":
-        // 「已安装 / 发现」合成一页；旧的 skillsDiscovery 视图直接打开「发现」段
-        return (
-          <UnifiedSkillsPanel
-            initialView={
-              currentView === "skillsDiscovery" ? "discover" : "installed"
-            }
-            onNavigationBlockedChange={setSkillsNavigationBusy}
-          />
-        );
-      case "plugins":
-        return (
-          <PluginsPage
-            apps={APP_IDS_WITH.plugins.filter((app) => visibleApps[app])}
-            initialApp={appHas(activeApp, "plugins") ? activeApp : "claude"}
-          />
-        );
-      case "prompts":
-        return (
-          <div id="main-content" className="flex min-h-0 flex-1 flex-col">
-            <PromptPanel
-              appId={promptsApp}
-              apps={APP_IDS_WITH.prompts.filter(
-                (app) =>
-                  visibleApps[app] ||
-                  (app === "claude" && visibleApps["claude-desktop"]) ||
-                  app === promptsApp,
-              )}
-              onAppChange={setPromptsApp}
-              onNavigationBlockedChange={setPromptNavigationBusy}
-            />
-          </div>
-        );
-      case "sessions":
-        // 页头（含 ⋯ 菜单）由会话页自己画：菜单里的操作都在页面状态里
-        return (
-          <SessionManagerPage
-            appId={sessionsAppFilter}
-            fromApp={activeApp}
-            onOpenTerminalSettings={() => openSettings("general")}
-          />
-        );
       case "apps":
         return <AppsPage />;
       default:
@@ -2041,7 +1865,6 @@ function App() {
             appId={activeApp}
             onSubmit={addProvider}
             modeView={formModeView}
-            onOpenAuthCenter={handleOpenAuthCenter}
           />
         )}
 

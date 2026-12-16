@@ -286,11 +286,6 @@ impl TranscriptCache {
         Ok((transcript, false))
     }
 
-    pub fn remove(&self, provider_id: &str, source_path: &str) {
-        self.lock()
-            .retain(|entry| !(entry.key.0 == provider_id && entry.key.1 == source_path));
-    }
-
     /// Release retained bodies in lightweight mode. Check the flag under the
     /// same lock in insert so an already-running parser cannot refill the cache.
     /// Existing readers keep their Arc until their current operation finishes.
@@ -783,14 +778,6 @@ mod tests {
 
         cache.insert(key("huge"), fp(1), Arc::new(transcript_of_bytes(101)));
         assert_eq!(cache.keys(), vec!["b", "c"]);
-    }
-
-    #[test]
-    fn remove_drops_entry() {
-        let cache = TranscriptCache::new(8, 100);
-        cache.insert(key("a"), fp(1), Arc::new(transcript_of_bytes(1)));
-        cache.remove("claude", "a");
-        assert!(cache.get(&key("a"), fp(1)).is_none());
     }
 
     #[test]

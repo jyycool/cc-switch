@@ -3,7 +3,6 @@ use std::fs::{self, File};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
 use serde_json::Value;
 
 use crate::session_manager::{SessionMessage, SessionMeta};
@@ -34,19 +33,6 @@ pub(crate) enum SessionRootResolution {
         layout: SessionLayout,
     },
     RequiresProjectContext {
-        configured_path: String,
-    },
-    Unavailable {
-        reason: String,
-    },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(tag = "status", rename_all = "snake_case")]
-pub enum PiSessionDiscovery {
-    Available,
-    RequiresProjectContext {
-        #[serde(rename = "configuredPath")]
         configured_path: String,
     },
     Unavailable {
@@ -150,16 +136,6 @@ fn session_files_from_resolution(
             d.label
         )),
         SessionRootResolution::Unavailable { reason } => Err(reason),
-    }
-}
-
-pub fn session_discovery() -> PiSessionDiscovery {
-    match resolve_session_root() {
-        SessionRootResolution::Available { .. } => PiSessionDiscovery::Available,
-        SessionRootResolution::RequiresProjectContext { configured_path } => {
-            PiSessionDiscovery::RequiresProjectContext { configured_path }
-        }
-        SessionRootResolution::Unavailable { reason } => PiSessionDiscovery::Unavailable { reason },
     }
 }
 
@@ -338,48 +314,6 @@ fn load_messages_with_layout(
     read_active_messages(d, &source, &tree)
 }
 
-pub fn delete_session(root: &Path, path: &Path, session_id: &str) -> Result<bool, String> {
-    delete_session_for(&PI, root, path, session_id)
-}
-
-pub(crate) fn delete_session_for(
-    d: &Dialect,
-    root: &Path,
-    path: &Path,
-    session_id: &str,
-) -> Result<bool, String> {
-    let layout = layout_for_current_root(d, root)?;
-    delete_session_with_layout(d, root, path, session_id, layout)
-}
-
-fn delete_session_with_layout(
-    d: &Dialect,
-    root: &Path,
-    path: &Path,
-    session_id: &str,
-    layout: SessionLayout,
-) -> Result<bool, String> {
-    let label = d.label;
-    if !is_valid_tree_id(session_id) {
-        return Err(format!("Invalid {label} session ID"));
-    }
-    let (_, source) = validate_source_under_root(d, root, path, layout)?;
-    let tree = read_tree(d, &source)?;
-    if tree.header.id != session_id {
-        return Err(format!(
-            "{label} session ID mismatch: expected {session_id}, found {}",
-            tree.header.id
-        ));
-    }
-    fs::remove_file(&source).map_err(|error| {
-        format!(
-            "Failed to delete {label} session {}: {error}",
-            source.display()
-        )
-    })?;
-    Ok(true)
-}
-
 fn available_root(d: &Dialect) -> Result<(PathBuf, SessionLayout), String> {
     match (d.resolve_root)() {
         SessionRootResolution::Available { root, layout } => Ok((root, layout)),
@@ -389,23 +323,6 @@ fn available_root(d: &Dialect) -> Result<(PathBuf, SessionLayout), String> {
         )),
         SessionRootResolution::Unavailable { reason } => Err(reason),
     }
-}
-
-fn layout_for_current_root(d: &Dialect, root: &Path) -> Result<SessionLayout, String> {
-    let (configured_root, layout) = available_root(d)?;
-    let canonical = |path: &Path| {
-        path.canonicalize().map_err(|error| {
-            format!(
-                "Failed to resolve {} session root {}: {error}",
-                d.label,
-                path.display()
-            )
-        })
-    };
-    if canonical(&configured_root)? != canonical(root)? {
-        return Err(format!("{} session root changed before deletion", d.label));
-    }
-    Ok(layout)
 }
 
 #[cfg(test)]
@@ -1182,23 +1099,6 @@ mod tests {
     }
 
     #[test]
-    fn deletion_requires_containment_and_matching_header_id() {
-        let temp = tempfile::tempdir().expect("tempdir");
-        let root = temp.path().join("sessions");
-        fs::create_dir_all(&root).expect("root");
-        let path = root.join("session.jsonl");
-        write_session_header(&path, "session-1");
-        assert!(
-            delete_session_with_layout(&PI, &root, &path, "other", SessionLayout::Flat).is_err()
-        );
-        assert!(path.exists());
-        assert!(
-            delete_session_with_layout(&PI, &root, &path, "session-1", SessionLayout::Flat)
-                .expect("delete")
-        );
-    }
-
-    #[test]
     fn scanning_respects_the_active_directory_layout() {
         let temp = tempfile::tempdir().expect("tempdir");
         let root = temp.path().join("sessions");
@@ -1295,45 +1195,6 @@ mod tests {
             assert_eq!(sessions.len(), 1, "{layout:?}");
             assert_eq!(sessions[0].session_id, "parent");
         }
-    }
-
-    #[test]
-    fn deletion_rejects_files_outside_the_active_directory_layout() {
-        let temp = tempfile::tempdir().expect("tempdir");
-        let root = temp.path().join("sessions");
-        let flat = root.join("flat.jsonl");
-        let project = root.join("project").join("project.jsonl");
-        write_session_header(&flat, "flat-session");
-        write_session_header(&project, "project-session");
-
-        assert!(delete_session_with_layout(
-            &PI,
-            &root,
-            &project,
-            "project-session",
-            SessionLayout::Flat
-        )
-        .is_err());
-        assert!(project.exists());
-
-        assert!(delete_session_with_layout(
-            &PI,
-            &root,
-            &flat,
-            "flat-session",
-            SessionLayout::ProjectDirectories
-        )
-        .is_err());
-        assert!(flat.exists());
-
-        assert!(delete_session_with_layout(
-            &PI,
-            &root,
-            &project,
-            "project-session",
-            SessionLayout::ProjectDirectories
-        )
-        .expect("delete project session"));
     }
 
     #[test]

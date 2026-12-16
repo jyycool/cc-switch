@@ -393,24 +393,6 @@ pub(crate) fn run_detected_tool_command_with_timeout(
     }
 }
 
-/// 只确认能找到工具的默认入口（规则同 [`run_detected_tool_command_with_timeout`]），不运行它。
-/// 配置在 WSL 里的工具这里不探测、直接放行，运行时由 WSL 里的 `command -v` 判断。
-pub(crate) fn locate_detected_tool(tool: &str, timeout: std::time::Duration) -> Result<(), String> {
-    if known_tool(tool).is_none() {
-        return Err(format!("Unsupported tool: {tool}"));
-    }
-    #[cfg(target_os = "windows")]
-    if wsl_distro_for_tool(tool).is_some() {
-        return Ok(());
-    }
-    let deadline = CommandDeadline::from_timeout(Some(timeout));
-    #[cfg(target_os = "windows")]
-    let located = locate_tool_to_run(tool, deadline, |_| true);
-    #[cfg(not(target_os = "windows"))]
-    let located = locate_cli_for_cc_switch(tool, deadline, |_| true);
-    located.map(|_| ())
-}
-
 /// 同 [`locate_cli_for_cc_switch`]，只是 Claude Code 没有独立安装时退到 Claude 桌面版自带的
 /// `claude.exe`（#10352）。`claude` 走到这里的只有插件页，插件在 `~/.claude` 里，桌面版和
 /// 独立 CLI 共用。不放进 `locate_cli_for_cc_switch`：账号登录、查额度也用它，那些不该拿桌面版的

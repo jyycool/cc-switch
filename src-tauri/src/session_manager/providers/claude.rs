@@ -54,45 +54,6 @@ pub(crate) fn scan_sessions_in_root(root: &Path, status: &mut ScanStatus) -> Vec
     PARSE_CACHE.scan_with_status(files, scan_session_file, status)
 }
 
-pub fn delete_session(_root: &Path, path: &Path, session_id: &str) -> Result<bool, String> {
-    let meta = parse_session(path).ok_or_else(|| {
-        format!(
-            "Failed to parse Claude session metadata: {}",
-            path.display()
-        )
-    })?;
-
-    if meta.session_id != session_id {
-        return Err(format!(
-            "Claude session ID mismatch: expected {session_id}, found {}",
-            meta.session_id
-        ));
-    }
-
-    if let Some(stem) = path.file_stem() {
-        let sibling = path.parent().unwrap_or_else(|| Path::new("")).join(stem);
-        remove_path_if_exists(&sibling).map_err(|e| {
-            format!(
-                "Failed to delete Claude session sidecar {}: {e}",
-                sibling.display()
-            )
-        })?;
-    }
-
-    std::fs::remove_file(path).map_err(|e| {
-        format!(
-            "Failed to delete Claude session file {}: {e}",
-            path.display()
-        )
-    })?;
-
-    Ok(true)
-}
-
-fn parse_session(path: &Path) -> Option<SessionMeta> {
-    scan_session_file(path).ok().flatten()
-}
-
 /// Claude Code keeps session metadata (`last-prompt`, `custom-title`, `relocated`, …)
 /// within the last 64 KiB of the transcript instead of appending it after every turn,
 /// so a `/cd` record can sit tens of kilobytes before EOF. The 30-line head/tail
@@ -345,20 +306,6 @@ fn collect_jsonl_files_with_status(root: &Path, files: &mut Vec<PathBuf>, status
         } else if path.extension().and_then(|ext| ext.to_str()) == Some("jsonl") {
             files.push(path);
         }
-    }
-}
-
-fn remove_path_if_exists(path: &Path) -> std::io::Result<()> {
-    match std::fs::metadata(path) {
-        Ok(meta) => {
-            if meta.is_dir() {
-                std::fs::remove_dir_all(path)
-            } else {
-                std::fs::remove_file(path)
-            }
-        }
-        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(err) => Err(err),
     }
 }
 
@@ -1816,33 +1763,6 @@ mod tests {
     use tempfile::tempdir;
 
     #[test]
-    fn delete_session_removes_main_file_and_sidecar_directory() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("abc123-session.jsonl");
-        let sidecar = temp.path().join("abc123-session");
-        let subagents = sidecar.join("subagents");
-        let tool_results = sidecar.join("tool-results");
-
-        std::fs::create_dir_all(&subagents).expect("create subagents");
-        std::fs::create_dir_all(&tool_results).expect("create tool-results");
-        std::fs::write(subagents.join("agent-1.jsonl"), "{}").expect("write subagent");
-        std::fs::write(tool_results.join("tool-1.txt"), "result").expect("write tool result");
-        std::fs::write(
-            &path,
-            concat!(
-                "{\"sessionId\":\"session-123\",\"cwd\":\"/tmp/project\",\"timestamp\":\"2026-03-06T10:00:00Z\"}\n",
-                "{\"message\":{\"role\":\"user\",\"content\":\"hello\"},\"timestamp\":\"2026-03-06T10:01:00Z\"}\n"
-            ),
-        )
-        .expect("write session");
-
-        delete_session(temp.path(), &path, "session-123").expect("delete session");
-
-        assert!(!path.exists());
-        assert!(!sidecar.exists());
-    }
-
-    #[test]
     fn load_messages_tool_use_shows_as_assistant() {
         let temp = tempdir().expect("tempdir");
         let path = temp.path().join("session.jsonl");
@@ -1928,52 +1848,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_session_title_and_metadata() {
-        for (case, file_name, lines, title) in [
-            ("parse_session_uses_first_user_message_as_title", "session-abc.jsonl", concat!(
-                "{\"sessionId\":\"session-abc\",\"cwd\":\"/tmp/project\",\"timestamp\":\"2026-03-06T10:00:00Z\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"How do I deploy?\"},\"sessionId\":\"session-abc\",\"timestamp\":\"2026-03-06T10:01:00Z\"}\n",
-                "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"Here is how...\"},\"timestamp\":\"2026-03-06T10:02:00Z\"}\n",
-            ), "How do I deploy?"),
-            ("parse_session_custom_title_overrides_first_message", "session-def.jsonl", concat!(
-                "{\"sessionId\":\"session-def\",\"cwd\":\"/tmp/project\",\"timestamp\":\"2026-03-06T10:00:00Z\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"fix something\"},\"sessionId\":\"session-def\",\"timestamp\":\"2026-03-06T10:01:00Z\"}\n",
-                "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"},\"timestamp\":\"2026-03-06T10:02:00Z\"}\n",
-                "{\"type\":\"custom-title\",\"customTitle\":\"fix-login-bug\",\"sessionId\":\"session-def\"}\n",
-            ), "fix-login-bug"),
-            // No user message and no custom-title → falls back to dir basename
-            ("parse_session_falls_back_to_dir_basename", "session-ghi.jsonl", concat!(
-                "{\"sessionId\":\"session-ghi\",\"cwd\":\"/tmp/my-project\",\"timestamp\":\"2026-03-06T10:00:00Z\"}\n",
-                "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"Hello\"},\"timestamp\":\"2026-03-06T10:01:00Z\"}\n",
-            ), "my-project"),
-            ("parse_session_new_format_with_snapshot", "session-new.jsonl", concat!(
-                "{\"type\":\"file-history-snapshot\",\"messageId\":\"msg-1\",\"snapshot\":{},\"isSnapshotUpdate\":false}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"请帮我重构这个函数\"},\"sessionId\":\"session-new\",\"timestamp\":\"2026-03-06T10:00:00Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"OK\"},\"timestamp\":\"2026-03-06T10:01:00Z\",\"cwd\":\"/tmp/project\"}\n",
-            ), "请帮我重构这个函数"),
-            ("parse_session_skips_command_caveat_and_slash_commands", "session-clear.jsonl", concat!(
-                "{\"type\":\"file-history-snapshot\",\"messageId\":\"msg-1\",\"snapshot\":{},\"isSnapshotUpdate\":false}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-caveat>Caveat: The messages below were generated by the user while running local commands.</local-command-caveat>\"},\"sessionId\":\"session-clear\",\"timestamp\":\"2026-03-06T10:00:00Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/clear</command-name>\\n<command-message>clear</command-message>\"},\"sessionId\":\"session-clear\",\"timestamp\":\"2026-03-06T10:00:01Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"Done.\"},\"timestamp\":\"2026-03-06T10:00:02Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"帮我看看工作区的改动\"},\"sessionId\":\"session-clear\",\"timestamp\":\"2026-03-06T10:01:00Z\",\"cwd\":\"/tmp/project\"}\n",
-            ), "帮我看看工作区的改动"),
-        ] {
-            let temp = tempdir().expect("tempdir");
-            let path = temp.path().join(file_name);
-            std::fs::write(
-                &path,
-                lines,
-            )
-            .expect("write");
-
-            let meta = parse_session(&path).unwrap();
-            assert_eq!(meta.title.as_deref(), Some(title), "{case}");
-
-        }
-    }
-
-    #[test]
     fn parse_session_recovers_project_after_fork_metadata() {
         let temp = tempdir().expect("tempdir");
         let path = temp.path().join("fork.jsonl");
@@ -2028,143 +1902,6 @@ mod tests {
             let meta = scan_session_file(&path).unwrap().unwrap();
             assert_eq!(meta.title.as_deref(), Some(expected));
         }
-    }
-
-    #[test]
-    fn parse_session_prefers_last_relocated_cwd_after_cd() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session-cd.jsonl");
-        let mut lines = vec![
-            r#"{"type":"user","sessionId":"session-cd","cwd":"/tmp/project-a","timestamp":"2026-03-06T10:00:00Z","message":{"role":"user","content":"start"}}"#
-                .to_string(),
-        ];
-        // Pad past the 16 KB boundary so the head/tail reader takes its seek branch.
-        for i in 1..=160 {
-            lines.push(format!(
-                r#"{{"type":"assistant","cwd":"/tmp/project-a","timestamp":"2026-03-06T10:{:02}:00Z","message":{{"role":"assistant","content":"step {i} {}"}}}}"#,
-                i % 60,
-                "x".repeat(100)
-            ));
-        }
-        lines.push(
-            r#"{"type":"relocated","relocatedCwd":"/tmp/project-b","sessionId":"session-cd","timestamp":"2026-03-06T11:00:00Z"}"#
-                .to_string(),
-        );
-        lines.push(
-            r#"{"type":"relocated","relocatedCwd":"/tmp/project-c","sessionId":"session-cd","timestamp":"2026-03-06T11:05:00Z"}"#
-                .to_string(),
-        );
-        for i in 0..3 {
-            lines.push(format!(
-                r#"{{"type":"assistant","cwd":"/tmp/project-c/subdir","timestamp":"2026-03-06T11:{:02}:00Z","message":{{"role":"assistant","content":"after cd {i}"}}}}"#,
-                10 + i
-            ));
-        }
-        std::fs::write(&path, format!("{}\n", lines.join("\n"))).expect("write");
-        assert!(std::fs::metadata(&path).expect("metadata").len() > 16_384);
-
-        let meta = parse_session(&path).unwrap();
-        // The last `relocated` record wins, and the drifting `cwd` of later
-        // records (the Bash tool's tracked directory) is ignored.
-        assert_eq!(meta.project_dir.as_deref(), Some("/tmp/project-c"));
-    }
-
-    #[test]
-    fn parse_session_finds_relocated_cwd_beyond_the_tail_window() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session-cd-far.jsonl");
-        let mut lines = vec![
-            r#"{"type":"user","sessionId":"session-cd-far","cwd":"/tmp/project-a","timestamp":"2026-03-06T10:00:00Z","message":{"role":"user","content":"start"}}"#
-                .to_string(),
-            r#"{"type":"relocated","relocatedCwd":"/tmp/project-worktree","sessionId":"session-cd-far","timestamp":"2026-03-06T11:00:00Z"}"#
-                .to_string(),
-        ];
-        // The metadata block is not rewritten after every turn, so push the last
-        // relocated record past both the 16 KiB and the 30-line tail window.
-        for i in 0..120 {
-            lines.push(format!(
-                r#"{{"type":"assistant","cwd":"/tmp/project-worktree","timestamp":"2026-03-06T11:{:02}:00Z","message":{{"role":"assistant","content":"after cd {i} {}"}}}}"#,
-                i % 60,
-                "y".repeat(240)
-            ));
-        }
-        std::fs::write(&path, format!("{}\n", lines.join("\n"))).expect("write");
-
-        let (_, tail) = read_head_tail_lines(&path, 10, 30).expect("head/tail");
-        assert!(
-            !tail.iter().any(|line| line.contains("\"relocated\"")),
-            "test fixture must place the relocated record outside the 30-line tail"
-        );
-
-        let meta = parse_session(&path).unwrap();
-        assert_eq!(meta.project_dir.as_deref(), Some("/tmp/project-worktree"));
-    }
-
-    #[test]
-    fn parse_session_ignores_drifting_cwd_without_relocated_record() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session-cwd-drift.jsonl");
-        let mut lines = vec![
-            r#"{"type":"user","sessionId":"session-cwd-drift","cwd":"/tmp/project-a","timestamp":"2026-03-06T10:00:00Z","message":{"role":"user","content":"start"}}"#
-                .to_string(),
-        ];
-        for i in 0..40 {
-            lines.push(format!(
-                r#"{{"type":"assistant","cwd":"/tmp/project-a/subdir","timestamp":"2026-03-06T10:{:02}:00Z","message":{{"role":"assistant","content":"drifted {i}"}}}}"#,
-                i % 60
-            ));
-        }
-        std::fs::write(&path, format!("{}\n", lines.join("\n"))).expect("write");
-
-        let meta = parse_session(&path).unwrap();
-        // A Bash `cd` into a subdirectory must not move the session's project.
-        assert_eq!(meta.project_dir.as_deref(), Some("/tmp/project-a"));
-    }
-
-    #[test]
-    fn parse_session_truncates_long_title() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session-trunc.jsonl");
-        let long_msg = "a".repeat(200);
-        std::fs::write(
-            &path,
-            format!(
-                "{{\"sessionId\":\"session-trunc\",\"cwd\":\"/tmp/p\",\"timestamp\":\"2026-03-06T10:00:00Z\"}}\n\
-                 {{\"type\":\"user\",\"message\":{{\"role\":\"user\",\"content\":\"{long_msg}\"}},\"sessionId\":\"session-trunc\",\"timestamp\":\"2026-03-06T10:01:00Z\"}}\n",
-            ),
-        )
-        .expect("write");
-
-        let meta = parse_session(&path).unwrap();
-        let title = meta.title.unwrap();
-        assert!(title.len() <= TITLE_MAX_CHARS + 3); // +3 for "..."
-        assert!(title.ends_with("..."));
-    }
-
-    #[test]
-    fn parse_session_skips_local_command_output_in_title_and_summary() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session-model.jsonl");
-        std::fs::write(
-            &path,
-            concat!(
-                "{\"type\":\"user\",\"isMeta\":true,\"message\":{\"role\":\"user\",\"content\":\"<local-command-caveat>Caveat: The messages below were generated by the user while running local commands.</local-command-caveat>\"},\"sessionId\":\"session-model\",\"timestamp\":\"2026-03-06T10:00:00Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name>\\n<command-message>model</command-message>\\n<command-args>opus</command-args>\"},\"sessionId\":\"session-model\",\"timestamp\":\"2026-03-06T10:00:01Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>Set model to opus</local-command-stdout>\"},\"sessionId\":\"session-model\",\"timestamp\":\"2026-03-06T10:00:02Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"Fix the login redirect\"},\"sessionId\":\"session-model\",\"timestamp\":\"2026-03-06T10:01:00Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":\"The redirect now keeps the return URL.\"},\"timestamp\":\"2026-03-06T10:02:00Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<command-name>/model</command-name>\\n<command-message>model</command-message>\\n<command-args>sonnet</command-args>\"},\"sessionId\":\"session-model\",\"timestamp\":\"2026-03-06T10:03:00Z\",\"cwd\":\"/tmp/project\"}\n",
-                "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"<local-command-stdout>Set model to sonnet</local-command-stdout>\"},\"sessionId\":\"session-model\",\"timestamp\":\"2026-03-06T10:03:01Z\",\"cwd\":\"/tmp/project\"}\n",
-            ),
-        )
-        .expect("write");
-
-        let meta = parse_session(&path).unwrap();
-        assert_eq!(meta.title.as_deref(), Some("Fix the login redirect"));
-        assert_eq!(
-            meta.summary.as_deref(),
-            Some("The redirect now keeps the return URL.")
-        );
     }
 
     #[test]

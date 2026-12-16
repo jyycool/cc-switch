@@ -563,11 +563,6 @@ export function useXaiOauthQuotaByAccountId(
 
 let agyForceRefreshEpoch = 0;
 
-/** 授权中心「全部刷新」时调用：让下一次 Antigravity 额度重查跳过后端短时缓存。 */
-export function markAgyQuotaForceRefresh() {
-  agyForceRefreshEpoch += 1;
-}
-
 /**
  * Antigravity 账号的剩余额度（按账号 ID）。agy 当前登着的号问 agy 的 `/usage`，
  * 别的号返回切走前最后一次查到的（没有时为 not_found）。
@@ -722,11 +717,6 @@ export function useKimiAccountQuota(
 }
 
 let codebuddyForceRefreshEpoch = 0;
-
-/** 授权中心「全部刷新」时调用：让下一次 CodeBuddy 额度重查同样跳过后端 5 分钟缓存。 */
-export function markCodebuddyQuotaForceRefresh() {
-  codebuddyForceRefreshEpoch += 1;
-}
 
 /**
  * CodeBuddy 账号的套餐与积分（按授权中心账号 ID，用该账号副本里的令牌只读查询）。

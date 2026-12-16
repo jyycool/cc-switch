@@ -643,34 +643,6 @@ describe("App integration with MSW", () => {
     ).not.toBeInTheDocument();
   }, 10_000);
 
-  it("keeps the unsaved guard when re-clicking the current page", async () => {
-    const { default: App } = await import("@/App");
-    renderApp(App);
-    await waitFor(() =>
-      expect(screen.getByTestId("provider-list").textContent).toContain(
-        "claude-1",
-      ),
-    );
-
-    fireEvent.click(sidebarApp("MCP"));
-    fireEvent.input(await screen.findByLabelText("mcp-field"), {
-      target: { value: "draft" },
-    });
-
-    // 再点当前页：不离开，所以不问，也不能把未保存登记清掉
-    fireEvent.click(sidebarApp("MCP"));
-    expect(screen.queryByTestId("confirm-dialog")).not.toBeInTheDocument();
-    expect(await screen.findByTestId("mcp-editor")).toBeInTheDocument();
-
-    // 之后真的离开时照样要问
-    fireEvent.click(sidebarApp("nav.usage"));
-    expect(await screen.findByTestId("confirm-message")).toHaveTextContent(
-      "common.unsavedLeaveMessage",
-    );
-    fireEvent.click(screen.getByText("cancel-delete"));
-    expect(await screen.findByTestId("mcp-editor")).toBeInTheDocument();
-  }, 10_000);
-
   it("shows toast when auto sync fails in background", async () => {
     const { default: App } = await import("@/App");
     renderApp(App);
@@ -1161,15 +1133,28 @@ describe("App integration with MSW", () => {
     liveIdsSpy.mockRestore();
   });
 
-  it("renders the Skills page with its own header", async () => {
-    localStorage.setItem("cc-switch-last-view", "skills");
-    const { default: App } = await import("@/App");
-    renderApp(App);
+  it.each([
+    "mcp",
+    "skills",
+    "skillsDiscovery",
+    "plugins",
+    "prompts",
+    "sessions",
+    "auth",
+  ])(
+    "falls back to the providers page for the removed %s view",
+    async (view) => {
+      localStorage.setItem("cc-switch-last-view", view);
+      const { default: App } = await import("@/App");
+      renderApp(App);
 
-    expect(await screen.findByTestId("unified-skills-panel")).toHaveTextContent(
-      "installed",
-    );
-  });
+      await waitFor(() =>
+        expect(screen.getByTestId("provider-list").textContent).toContain(
+          "claude-1",
+        ),
+      );
+    },
+  );
 
   it("navigates OpenClaw and Hermes pages with underline tabs", async () => {
     const { default: App } = await import("@/App");
@@ -1246,16 +1231,6 @@ describe("App integration with MSW", () => {
           hidden: true,
         })[0],
       ).toHaveValue("agent notes"),
-    );
-  });
-
-  it("opens the old skillsDiscovery view as the Discover segment", async () => {
-    localStorage.setItem("cc-switch-last-view", "skillsDiscovery");
-    const { default: App } = await import("@/App");
-    renderApp(App);
-
-    expect(await screen.findByTestId("unified-skills-panel")).toHaveTextContent(
-      "discover",
     );
   });
 

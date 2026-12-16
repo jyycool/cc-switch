@@ -2,9 +2,8 @@ import { useRef } from "react";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { providersApi } from "@/lib/api/providers";
 import { usageApi } from "@/lib/api/usage";
-import { sessionsApi } from "@/lib/api/sessions";
 import type { AppId } from "@/lib/api/types";
-import type { Provider, UsageResult, SessionMeta } from "@/types";
+import type { Provider, UsageResult } from "@/types";
 import { usageKeys } from "@/lib/query/usage";
 import { extractErrorMessage } from "@/utils/errorUtils";
 export { useSettingsQuery } from "./settings";
@@ -298,14 +297,6 @@ export const useUsageQuery = (
         : undefined),
     lastQueriedAt,
   };
-};
-
-export const useSessionsQuery = () => {
-  return useQuery<SessionMeta[]>({
-    queryKey: ["sessions"],
-    queryFn: async () => sessionsApi.list(),
-    staleTime: 30 * 1000,
-  });
 };
 
 // 会话消息查询已迁到 ./sessions（阅读页数据层），这里保留转发给旧调用方

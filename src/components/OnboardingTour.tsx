@@ -11,12 +11,10 @@ import { useTranslation } from "react-i18next";
 import {
   ArrowLeftRight,
   ChartColumn,
-  KeyRound,
   LayoutGrid,
   PanelLeft,
   Plus,
   Route,
-  Server,
   Settings,
   Sparkles,
   type LucideIcon,
@@ -36,22 +34,14 @@ export type TourAnchor =
   | "provider-empty"
   | "add-provider"
   | "mode-tabs"
-  | "nav-mcp"
-  | "nav-skills"
-  | "nav-plugins"
-  | "nav-prompts"
-  | "nav-sessions"
-  | "nav-auth"
   | "nav-usage"
   | "nav-settings"
   | "apps-row"
   | "apps-actions"
   | "usage-filters"
-  | "usage-actions"
-  | "auth-toggles"
-  | "auth-refresh";
+  | "usage-actions";
 
-export type TourPage = "providers" | "apps" | "usage" | "auth";
+export type TourPage = "providers" | "apps" | "usage";
 
 interface TourTarget {
   /** 要圈出来的元素组：每个子数组圈成一个独立亮框（避免合并后误圈中间的其他按钮） */
@@ -164,25 +154,6 @@ export const TOUR_STEPS: TourStep[] = [
     missingCalloutKey: "tutorial.modes.unavailable",
   },
   {
-    id: "shared",
-    icon: Server,
-    titleKey: "tutorial.shared.title",
-    bodyKeys: ["tutorial.shared.body"],
-    targets: [
-      {
-        groups: [
-          [
-            "nav-mcp",
-            "nav-skills",
-            "nav-plugins",
-            "nav-prompts",
-            "nav-sessions",
-          ],
-        ],
-      },
-    ],
-  },
-  {
     id: "appsPage",
     icon: LayoutGrid,
     page: "apps",
@@ -199,15 +170,6 @@ export const TOUR_STEPS: TourStep[] = [
     bodyKeys: ["tutorial.usage.body"],
     calloutKey: "tutorial.usage.callout",
     targets: [{ groups: [["usage-filters"], ["usage-actions"]] }],
-  },
-  {
-    id: "auth",
-    icon: KeyRound,
-    page: "auth",
-    titleKey: "tutorial.auth.title",
-    bodyKeys: ["tutorial.auth.body"],
-    calloutKey: "tutorial.auth.callout",
-    targets: [{ groups: [["auth-toggles"], ["auth-refresh"]] }],
   },
   {
     id: "more",

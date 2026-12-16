@@ -26,7 +26,6 @@ pub fn enter_lightweight_mode(app: &tauri::AppHandle) -> Result<(), String> {
 
     LIGHTWEIGHT_MODE.store(true, Ordering::Release);
     crate::session_manager::cache::global().set_enabled(false);
-    crate::session_manager::search::release_idle_connection();
     crate::session_manager::providers::agy::clear_trajectory_cache();
     crate::services::session_usage_codex::clear_codex_replay_caches();
     persist_lightweight_mode(true);

@@ -30,39 +30,6 @@ export const SESSION_APP_IDS = [
 
 export type SessionAppId = (typeof SESSION_APP_IDS)[number];
 
-export const isSessionAppId = (value: string): value is SessionAppId =>
-  (SESSION_APP_IDS as readonly string[]).includes(value);
-
-/** 「会话记录在哪里」对话框：各来源的默认位置（改过配置目录的按改过的读）。 */
-export const SESSION_SOURCE_PATHS: Record<SessionAppId, string[]> = {
-  claude: ["~/.claude/projects"],
-  codex: ["~/.codex/sessions", "~/.codex/archived_sessions"],
-  gemini: ["~/.gemini/tmp/<project>/chats"],
-  grokbuild: ["~/.grok/sessions", "~/.grok/archived_sessions"],
-  opencode: ["~/.local/share/opencode"],
-  openclaw: ["~/.openclaw/agents/<agent>/sessions"],
-  hermes: ["~/.hermes/state.db", "~/.hermes/sessions"],
-  pi: ["~/.pi/agent/sessions"],
-  omp: ["~/.omp/agent/sessions"],
-  mcode: ["~/.minimax"],
-  kimi: ["~/.kimi-code/sessions"],
-  codebuddy: ["~/.codebuddy/projects"],
-  dsh: ["~/.dsh/sessions/<project>/<session>/session.v*.jsonl[.zstd]"],
-  workbuddy: ["~/.workbuddy/projects"],
-  zcode: ["~/.zcode/cli/db/db.sqlite"],
-  // 国际版和国内版的会话都列出来
-  qoder: ["~/.qoder/projects", "~/.qoder-cn/projects"],
-  agy: [
-    "~/.gemini/antigravity-cli/brain/<conversation>/.system_generated/logs",
-    "~/.gemini/antigravity/brain/<conversation>/.system_generated/logs",
-    "~/.gemini/antigravity-ide/brain/<conversation>/.system_generated/logs",
-    "~/.gemini/antigravity-acp/brain/<conversation>/.system_generated/logs",
-    "~/.t3/userdata/providers/antigravity/<instance>/antigravity-acp/brain/<conversation>/.system_generated/logs",
-    "<app data>/orca/agy-sessions/<chat>/brain/<conversation>/.system_generated/logs",
-  ],
-  copilot: ["~/.copilot/session-state"],
-};
-
 /** 这些应用的会话只能在原软件里删（后端也会拒绝）：只删文件会让它们自己的索引失效。 */
 const NATIVE_DELETE_HINT_KEYS: Record<string, string> = {
   mcode: "sessionManager.mcodeDeleteHint",
@@ -110,14 +77,8 @@ export interface SessionTimeGroup {
   sessions: SessionMeta[];
 }
 
-export const getSessionKey = (session: SessionMeta) =>
-  `${session.providerId}:${session.sessionId}:${session.sourcePath ?? ""}`;
-
 export const getSessionTime = (session: SessionMeta) =>
   session.lastActiveAt ?? session.createdAt ?? 0;
-
-export const sortSessionsByTime = (sessions: SessionMeta[]) =>
-  [...sessions].sort((a, b) => getSessionTime(b) - getSessionTime(a));
 
 /** Codex / Grok Build 把归档的会话放在 archived_sessions 目录下。 */
 export const isArchivedSession = (session: SessionMeta) =>
@@ -140,17 +101,6 @@ export const shortenHomePath = (value: string) =>
     .replace(/^\/home\/[^/]+(?=\/|$)/, "~")
     .replace(/^[A-Za-z]:\\Users\\[^\\]+(?=\\|$)/, "~");
 
-/** 「10月1日 08:12」这类短格式，跟随系统语言。 */
-export const formatShortDateTime = (value?: number) => {
-  if (!value) return "";
-  return new Date(value).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
 /** 阅读页里单条消息的时间：月日 + 时分，不是今年的再带上年份（如「10月1日 16:29」） */
 export const formatMessageTime = (value?: number) => {
   if (!value) return "";
@@ -163,35 +113,6 @@ export const formatMessageTime = (value?: number) => {
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-  });
-};
-
-export const formatClock = (value?: number) => {
-  if (!value) return "";
-  return new Date(value).toLocaleTimeString(undefined, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
-
-export const formatRelativeTime = (
-  value: number | undefined,
-  t: (key: string, options?: Record<string, unknown>) => string,
-) => {
-  if (!value) return "";
-  const now = Date.now();
-  const diff = now - value;
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
-
-  if (minutes < 1) return t("sessionManager.justNow");
-  if (minutes < 60) return t("sessionManager.minutesAgo", { count: minutes });
-  if (hours < 24) return t("sessionManager.hoursAgo", { count: hours });
-  if (days < 7) return t("sessionManager.daysAgo", { count: days });
-  return new Date(value).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
   });
 };
 

@@ -1931,57 +1931,11 @@ fn is_image_wrapper(text: &str) -> bool {
         || (text.starts_with("<image ") && text.ends_with('>') && !text.contains('\n'))
 }
 
-pub fn delete_session(_root: &Path, path: &Path, session_id: &str) -> Result<bool, String> {
-    let meta = parse_session(path)
-        .ok_or_else(|| format!("Failed to parse Codex session metadata: {}", path.display()))?;
-
-    if meta.session_id != session_id {
-        return Err(format!(
-            "Codex session ID mismatch: expected {session_id}, found {}",
-            meta.session_id
-        ));
-    }
-
-    std::fs::remove_file(path).map_err(|e| {
-        format!(
-            "Failed to delete Codex session file {}: {e}",
-            path.display()
-        )
-    })?;
-    // 压缩 / 解压的瞬间两种形态可能并存，只删一份会话会从另一份复活
-    if let Some(sibling) = codex_rollout_file::sibling(path) {
-        match std::fs::remove_file(&sibling) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => {
-                return Err(format!(
-                    "Failed to delete Codex session file {}: {e}",
-                    sibling.display()
-                ))
-            }
-        }
-    }
-
-    Ok(true)
-}
-
-fn parse_session(path: &Path) -> Option<SessionMeta> {
-    parse_session_with_titles(path, &HashMap::new())
-}
-
 /// 列表扫描用：读不了返回 `Err`，不进解析缓存、下轮重试；读到了但不是会话返回 `Ok(None)`。
 /// 线程标题由调用方在拿到结果后覆盖，这里不带。
 fn scan_session_file(path: &Path) -> std::io::Result<Option<SessionMeta>> {
     let lines = read_session_lines(path)?;
     Ok(parse_session_lines(path, lines, &HashMap::new()))
-}
-
-fn parse_session_with_titles(
-    path: &Path,
-    thread_titles: &HashMap<String, String>,
-) -> Option<SessionMeta> {
-    let lines = read_session_lines(path).ok()?;
-    parse_session_lines(path, lines, thread_titles)
 }
 
 /// 列表元数据要读的行：开头取 id / 项目 / 首条消息，结尾取最后活跃时间与预览。
@@ -2289,27 +2243,6 @@ mod tests {
         assert!(ids.contains(&"archived-id".to_string()));
     }
 
-    #[test]
-    fn delete_session_removes_jsonl_file() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp
-            .path()
-            .join("rollout-2026-03-06T21-50-12-019cc369-bd7c-7891-b371-7b20b4fe0b18.jsonl");
-        std::fs::write(
-            &path,
-            concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"019cc369-bd7c-7891-b371-7b20b4fe0b18\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"hello\"}}\n"
-            ),
-        )
-        .expect("write session");
-
-        delete_session(temp.path(), &path, "019cc369-bd7c-7891-b371-7b20b4fe0b18")
-            .expect("delete session");
-
-        assert!(!path.exists());
-    }
-
     /// 把普通 rollout 压成 Codex 的 `.jsonl.zst`（单帧 zstd）并删掉原文件，返回压缩后的路径。
     fn compress_like_codex(plain: &Path) -> PathBuf {
         let compressed = PathBuf::from(format!("{}.zst", plain.display()));
@@ -2411,118 +2344,6 @@ mod tests {
         let (_tmp, plain, expected) = load_fixture(&rollout_fixture());
         let compressed = compress_like_codex(&plain);
         assert_eq!(load_messages(&compressed).expect("load zst"), expected);
-    }
-
-    #[test]
-    fn delete_session_removes_compressed_and_sibling() {
-        let temp = tempdir().expect("tempdir");
-        let id = "019cc369-bd7c-7891-b371-7b20b4fe0b18";
-        let plain = temp
-            .path()
-            .join(format!("rollout-2026-03-06T21-50-12-{id}.jsonl"));
-        write_codex_session(&plain, id, "hello");
-        let bytes = std::fs::read(&plain).expect("read");
-        let compressed = compress_like_codex(&plain);
-        std::fs::write(&plain, bytes).expect("restore plain");
-
-        delete_session(temp.path(), &compressed, id).expect("delete session");
-
-        assert!(!compressed.exists());
-        assert!(!plain.exists());
-    }
-
-    #[test]
-    fn parse_session_title_selection() {
-        for (case, lines, title) in [
-            ("parse_session_uses_first_user_message_as_title", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"How do I deploy?\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:14Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"Here is how...\"}}\n"
-            ), "How do I deploy?"),
-            // Should skip AGENTS.md injection and use the real user message
-            ("parse_session_skips_agents_md_injection", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"developer\",\"content\":\"<permissions>\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"# AGENTS.md instructions for /tmp/project\\n<INSTRUCTIONS>Do stuff</INSTRUCTIONS>\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:14Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"Fix the login bug\"}}\n"
-            ), "Fix the login bug"),
-            // Should skip environment_context injection and use the real user message
-            ("parse_session_skips_environment_context_injection", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"<environment_context>\\n  <cwd>/tmp/project</cwd>\\n</environment_context>\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:14Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"Fix the login bug\"}}\n"
-            ), "Fix the login bug"),
-            ("parse_session_extracts_vscode_ide_request_as_title", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"# Context from my IDE setup:\\n\\n## Active file: src/main.ts\\n\\n## My request for Codex:\\nFix the session title preview\"}}\n"
-            ), "Fix the session title preview"),
-            ("parse_session_extracts_inline_vscode_ide_request_as_title", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"# Context from my IDE setup:\\n\\n## My request for Codex: Fix the TOC preview\"}}\n"
-            ), "Fix the TOC preview"),
-            ("parse_session_ignores_marker_mentions_before_request_heading", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"# Context from my IDE setup:\\n\\n## Active selection:\\nMy request for Codex: not the prompt\\n\\n## My request for Codex:\\nUse the real request heading\"}}\n"
-            ), "Use the real request heading"),
-            ("parse_session_uses_last_request_heading_when_selection_has_one", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"# Context from my IDE setup:\\n\\n## Active selection: docs/codex-format.md\\n## My request for Codex:\\nselected document content, not the real request\\n\\n## My request for Codex:\\nUse the last request heading\"}}\n"
-            ), "Use the last request heading"),
-            // Known limitation: the IDE marker is matched purely by text, so a
-            // "## My request for Codex:" line inside the real request body is treated as
-            // a new boundary and only the trailing part is kept. This pins the
-            // best-effort behavior; fully fixing it needs structured IDE section data
-            // that the Codex VS Code context does not provide.
-            ("parse_session_keeps_trailing_part_when_request_body_repeats_heading", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"# Context from my IDE setup:\\n\\n## Active file: foo.ts\\n\\n## My request for Codex:\\nDocument the format, for example:\\n## My request for Codex:\\nand the rest follows.\"}}\n"
-            ), "and the rest follows."),
-            ("parse_session_skips_vscode_ide_context_without_request", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"# Context from my IDE setup:\\n\\n## Active file: src/main.ts\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:14Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"Fix the login bug\"}}\n"
-            ), "Fix the login bug"),
-            // No user message → falls back to dir basename
-            ("parse_session_falls_back_to_dir_basename", concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/my-project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"assistant\",\"content\":\"Hello\"}}\n"
-            ), "my-project"),
-        ] {
-            let temp = tempdir().expect("tempdir");
-            let path = temp.path().join("session.jsonl");
-            std::fs::write(
-                &path,
-                lines,
-            )
-            .expect("write");
-
-            let meta = parse_session(&path).unwrap();
-            assert_eq!(meta.title.as_deref(), Some(title), "{case}");
-
-        }
-    }
-
-    #[test]
-    fn parse_session_prefers_thread_title() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session.jsonl");
-        std::fs::write(
-            &path,
-            concat!(
-                "{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"test-id\",\"cwd\":\"/tmp/project\"}}\n",
-                "{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"How do I deploy?\"}}\n"
-            ),
-        )
-        .expect("write");
-
-        let mut thread_titles = HashMap::new();
-        thread_titles.insert(
-            "test-id".to_string(),
-            "Renamed deployment thread".to_string(),
-        );
-
-        let meta = parse_session_with_titles(&path, &thread_titles).unwrap();
-        assert_eq!(meta.title.as_deref(), Some("Renamed deployment thread"));
     }
 
     #[test]
@@ -2669,42 +2490,6 @@ mod tests {
             titles.get("thread-2").map(String::as_str),
             Some("Legacy fallback")
         );
-    }
-
-    #[test]
-    fn parse_session_skips_subagent_sessions() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session.jsonl");
-        std::fs::write(
-            &path,
-            concat!(
-                "{\"timestamp\":\"2026-04-28T10:00:00Z\",\"type\":\"session_meta\",\"payload\":{\"id\":\"subagent-id\",\"cwd\":\"/tmp/project\",\"originator\":\"codex-tui\",\"source\":{\"subagent\":{\"thread_spawn\":{\"parent_thread_id\":\"parent-id\",\"depth\":1,\"agent_role\":\"explorer\"}}}}}\n",
-                "{\"timestamp\":\"2026-04-28T10:00:01Z\",\"type\":\"response_item\",\"payload\":{\"type\":\"message\",\"role\":\"user\",\"content\":\"Inspect the project\"}}\n"
-            ),
-        )
-        .expect("write");
-
-        assert!(parse_session(&path).is_none());
-    }
-
-    #[test]
-    fn parse_session_truncates_long_title() {
-        let temp = tempdir().expect("tempdir");
-        let path = temp.path().join("session.jsonl");
-        let long_msg = "a".repeat(200);
-        std::fs::write(
-            &path,
-            format!(
-                "{{\"timestamp\":\"2026-03-06T21:50:12Z\",\"type\":\"session_meta\",\"payload\":{{\"id\":\"test-id\",\"cwd\":\"/tmp/p\"}}}}\n\
-                 {{\"timestamp\":\"2026-03-06T21:50:13Z\",\"type\":\"response_item\",\"payload\":{{\"type\":\"message\",\"role\":\"user\",\"content\":\"{long_msg}\"}}}}\n",
-            ),
-        )
-        .expect("write");
-
-        let meta = parse_session(&path).unwrap();
-        let title = meta.title.unwrap();
-        assert!(title.len() <= TITLE_MAX_CHARS + 3); // +3 for "..."
-        assert!(title.ends_with("..."));
     }
 
     #[test]

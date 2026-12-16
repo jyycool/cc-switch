@@ -40,17 +40,6 @@ impl SkillService {
             .await
     }
 
-    /// 从数据库读取仓库列表执行发现，并把哨兵分支（空串 / `HEAD`）解析出的真实分支回写数据库。
-    pub(crate) async fn discover_available_for_db(
-        &self,
-        db: &Database,
-        force_refresh: bool,
-    ) -> Result<SkillDiscoveryResult> {
-        let repos = db.get_skill_repos()?;
-        self.discover_available_inner(repos, force_refresh, Some(db))
-            .await
-    }
-
     async fn discover_available_inner(
         &self,
         repos: Vec<SkillRepo>,
@@ -102,14 +91,6 @@ impl SkillService {
     /// 只发现一个仓库（添加、重新启用仓库时用），不碰其它仓库。
     pub async fn discover_repo(&self, repo: &SkillRepo) -> SkillDiscoveryResult {
         self.discover_repo_inner(repo, None).await
-    }
-
-    pub(crate) async fn discover_repo_for_db(
-        &self,
-        db: &Database,
-        repo: &SkillRepo,
-    ) -> SkillDiscoveryResult {
-        self.discover_repo_inner(repo, Some(db)).await
     }
 
     async fn discover_repo_inner(

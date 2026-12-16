@@ -23,11 +23,6 @@ const REFETCH_INTERVAL = 5 * 60 * 1000;
 
 let workbuddyForceRefreshEpoch = 0;
 
-/** 授权中心「全部刷新」时调用：让下一次 WorkBuddy 额度重查同样跳过后端 5 分钟缓存。 */
-export function markWorkBuddyQuotaForceRefresh() {
-  workbuddyForceRefreshEpoch += 1;
-}
-
 /**
  * WorkBuddy 账号的套餐与积分。卡片、表单和授权中心共用一份缓存；后端 5 分钟内走缓存，
  * `refresh()` 与授权中心「全部刷新」跳过缓存重查。只有 WorkBuddy 正在运行时当前账号才查得到新的；

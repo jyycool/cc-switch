@@ -82,7 +82,6 @@ describe("FirstRunNoticeDialog", () => {
     expect(onNavigatePage.mock.calls.map((c) => c[0])).toEqual([
       "apps",
       "usage",
-      "auth",
       "providers",
     ]);
 
@@ -429,7 +428,7 @@ describe("OnboardingTour", () => {
     expect(list[0].style.width).toBe("102px");
   });
 
-  it("navigates across apps, usage, and auth steps and returns to providers on back or close", () => {
+  it("navigates across apps and usage steps and returns to providers on back or close", () => {
     const onNavigatePage = vi.fn();
     const onClose = vi.fn();
     addAnchor("apps-row", {
@@ -464,23 +463,6 @@ describe("OnboardingTour", () => {
       width: 180,
       height: 32,
     });
-    addAnchor("auth-toggles", {
-      top: 68,
-      left: 224,
-      right: 960,
-      bottom: 180,
-      width: 736,
-      height: 112,
-    });
-    addAnchor("auth-refresh", {
-      top: 10,
-      left: 860,
-      right: 980,
-      bottom: 42,
-      width: 120,
-      height: 32,
-    });
-
     const { rerender } = render(
       <OnboardingTour open onClose={onClose} onNavigatePage={onNavigatePage} />,
     );
@@ -490,7 +472,7 @@ describe("OnboardingTour", () => {
     expect(onNavigatePage).toHaveBeenLastCalledWith("apps");
     expect(spotlights()).toHaveLength(2);
 
-    // 从「应用」退回「共享资源」时切回供应商页
+    // 从「应用」退回上一步时切回供应商页
     fireEvent.click(screen.getByRole("button", { name: "tutorial.back" }));
     expect(onNavigatePage).toHaveBeenLastCalledWith("providers");
 
@@ -500,11 +482,7 @@ describe("OnboardingTour", () => {
     expect(onNavigatePage).toHaveBeenLastCalledWith("usage");
     expect(spotlights()).toHaveLength(2);
 
-    next();
-    expect(onNavigatePage).toHaveBeenLastCalledWith("auth");
-    expect(spotlights()).toHaveLength(2);
-
-    // 在授权中心步骤直接关闭时也切回供应商页
+    // 在用量统计步骤直接关闭时也切回供应商页
     rerender(
       <OnboardingTour
         open={false}
@@ -547,55 +525,6 @@ describe("OnboardingTour", () => {
     expect(spotlight().style.top).toBe("38px");
     expect(spotlight().style.height).toBe("268px");
     scroller.remove();
-  });
-
-  it("includes nav-plugins in the shared sidebar spotlight group", () => {
-    addAnchor("nav-mcp", {
-      top: 260,
-      left: 8,
-      right: 192,
-      bottom: 288,
-      width: 184,
-      height: 28,
-    });
-    addAnchor("nav-skills", {
-      top: 288,
-      left: 8,
-      right: 192,
-      bottom: 316,
-      width: 184,
-      height: 28,
-    });
-    addAnchor("nav-plugins", {
-      top: 316,
-      left: 8,
-      right: 192,
-      bottom: 344,
-      width: 184,
-      height: 28,
-    });
-    addAnchor("nav-prompts", {
-      top: 344,
-      left: 8,
-      right: 192,
-      bottom: 372,
-      width: 184,
-      height: 28,
-    });
-    addAnchor("nav-sessions", {
-      top: 372,
-      left: 8,
-      right: 192,
-      bottom: 400,
-      width: 184,
-      height: 28,
-    });
-
-    render(<OnboardingTour open onClose={vi.fn()} />);
-    goTo("shared");
-    const box = spotlight();
-    expect(box.style.top).toBe("254px");
-    expect(box.style.height).toBe("152px");
   });
 
   it("renders ModalDragStrip window controls in the overlay outside the dialog card", () => {

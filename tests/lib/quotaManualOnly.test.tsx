@@ -27,7 +27,6 @@ import { useDshAccountStatus } from "@/components/providers/DshAccount";
 import KimiAccountQuotaFooter from "@/components/KimiAccountQuotaFooter";
 import { SubscriptionQuotaView } from "@/components/SubscriptionQuotaFooter";
 import { AutoQuotaToggle } from "@/components/settings/auth/AutoQuotaToggle";
-import { RefreshAllQuotaButton } from "@/components/settings/auth/RefreshAllQuotaButton";
 import zh from "@/i18n/locales/zh.json";
 
 const mocks = vi.hoisted(() => ({
@@ -171,33 +170,6 @@ describe("manual-only official quota (#8990)", () => {
     expect(mocks.getClaudeAccountQuota).not.toHaveBeenCalled();
   });
 
-  it("lets Refresh all query rows that wait for a manual refresh", async () => {
-    mocks.getSettings.mockResolvedValue({ officialQuotaManualOnly: true });
-    function QuotaRow() {
-      const { manualIdle, data } = useClaudeAccountQuota("acc");
-      return (
-        <span>
-          {manualIdle ? "idle" : data?.success ? "loaded" : "pending"}
-        </span>
-      );
-    }
-    render(
-      <>
-        <QuotaRow />
-        <RefreshAllQuotaButton />
-      </>,
-      { wrapper: wrapperFor(newClient()) },
-    );
-    await screen.findByText("idle");
-    expect(mocks.getClaudeAccountQuota).not.toHaveBeenCalled();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: zh.authCenter.quota.refreshAll }),
-    );
-    await screen.findByText("loaded");
-    expect(mocks.getClaudeAccountQuota).toHaveBeenCalledTimes(1);
-  });
-
   it("shows a refresh hint instead of nothing while idle", () => {
     const refetch = vi.fn();
     render(
@@ -286,38 +258,6 @@ describe("manual-only official quota (#8990)", () => {
     await waitFor(() => expect(result.current.manualIdle).toBe(false));
   });
 
-  it("makes Refresh all skip the WorkBuddy and CodeBuddy backend caches", async () => {
-    mocks.getSettings.mockResolvedValue({ officialQuotaManualOnly: true });
-    function Rows() {
-      const workbuddy = useWorkBuddyAccountQuota("wb-1");
-      const codebuddy = useCodebuddyAccountQuota("cb-1", "zh");
-      return (
-        <span>
-          {workbuddy.manualIdle || codebuddy.manualIdle ? "idle" : "loaded"}
-        </span>
-      );
-    }
-    render(
-      <>
-        <Rows />
-        <RefreshAllQuotaButton />
-      </>,
-      { wrapper: wrapperFor(newClient()) },
-    );
-    await screen.findByText("idle");
-
-    fireEvent.click(
-      screen.getByRole("button", { name: zh.authCenter.quota.refreshAll }),
-    );
-    await screen.findByText("loaded");
-    expect(mocks.workbuddyAccountQuota).toHaveBeenCalledWith("wb-1", true);
-    expect(mocks.codebuddyAccountQuota).toHaveBeenCalledWith(
-      "cb-1",
-      "zh",
-      true,
-    );
-  });
-
   it("saves the Auth Center switch into settings", async () => {
     mocks.getSettings.mockResolvedValue({ language: "zh" });
     render(<AutoQuotaToggle />, { wrapper: wrapperFor(newClient()) });
@@ -358,28 +298,6 @@ describe("manual-only official quota (#8990)", () => {
     });
     await waitFor(() => expect(result.current.data?.signedIn).toBe(true));
     expect(mocks.dshAccountStatus.mock.calls).toEqual([[true]]);
-  });
-
-  it("lets Refresh all query the DeepSeek balance when automatic queries are off", async () => {
-    mocks.getSettings.mockResolvedValue({ officialQuotaManualOnly: true });
-    function Row() {
-      const { data } = useDshAccountStatus();
-      return <span>{data ? "shown" : "pending"}</span>;
-    }
-    render(
-      <>
-        <Row />
-        <RefreshAllQuotaButton />
-      </>,
-      { wrapper: wrapperFor(newClient()) },
-    );
-    await screen.findByText("shown");
-    fireEvent.click(
-      screen.getByRole("button", { name: zh.authCenter.quota.refreshAll }),
-    );
-    await waitFor(() =>
-      expect(mocks.dshAccountStatus).toHaveBeenLastCalledWith(true),
-    );
   });
 
   it("does not ask Kimi for account identities from a card while automatic queries are off", async () => {

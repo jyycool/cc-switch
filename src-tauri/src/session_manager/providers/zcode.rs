@@ -8,7 +8,7 @@
 //! 源路径用 `zcode:<sessionId>`（同 MCode 的 `mcode:<id>` 方案）。
 
 use super::blocks::assign_turn_ids;
-use crate::session_manager::{SessionMessage, SessionMeta};
+use crate::session_manager::SessionMessage;
 use rusqlite::{Connection, OpenFlags};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -21,49 +21,6 @@ fn open_readonly(path: &Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     conn.busy_timeout(Duration::from_millis(5_000))?;
     Ok(conn)
-}
-
-pub fn scan_sessions() -> Vec<SessionMeta> {
-    let database = database_path();
-    if !database.exists() {
-        return vec![];
-    }
-    match open_readonly(&database).and_then(|conn| scan(&conn)) {
-        Ok(sessions) => sessions,
-        Err(error) => {
-            log::warn!("Cannot read ZCode sessions: {error}");
-            vec![]
-        }
-    }
-}
-
-fn scan(conn: &Connection) -> rusqlite::Result<Vec<SessionMeta>> {
-    // 与 ZCode 主列表一致：只列 interactive、fork、workflow_parent。subagent / workflow 子会话
-    // 和已删除的（time_deleted 软删）不进列表；fork 的 parent_id 非空，仍要保留。
-    // ZCode 桌面没有 CLI，无法给出恢复命令。
-    let mut query = conn.prepare(
-        "SELECT id, title, directory, time_created, time_updated
-         FROM session
-         WHERE time_deleted IS NULL
-           AND ((parent_id IS NULL AND task_type = 'interactive')
-                OR task_type IN ('fork', 'workflow_parent'))
-         ORDER BY time_updated DESC",
-    )?;
-    let rows = query.query_map([], |row| {
-        let id: String = row.get(0)?;
-        Ok(SessionMeta {
-            provider_id: "zcode".into(),
-            source_path: Some(format!("zcode:{id}")),
-            resume_command: None,
-            session_id: id,
-            title: row.get(1)?,
-            summary: None,
-            project_dir: row.get(2)?,
-            created_at: row.get(3)?,
-            last_active_at: row.get(4)?,
-        })
-    })?;
-    rows.collect()
 }
 
 pub fn load_messages(source: &str) -> Result<Vec<SessionMessage>, String> {
@@ -166,23 +123,6 @@ mod tests {
         )
         .unwrap();
         conn
-    }
-
-    #[test]
-    fn scan_lists_visible_interactive_and_fork_sessions() {
-        let sessions = scan(&zcode_db()).unwrap();
-        assert_eq!(sessions.len(), 2);
-        assert_eq!(sessions[0].session_id, "z_fork");
-        assert_eq!(sessions[0].source_path.as_deref(), Some("zcode:z_fork"));
-
-        let session = &sessions[1];
-        assert_eq!(session.session_id, "z_public");
-        assert_eq!(session.title.as_deref(), Some("Public session"));
-        assert_eq!(session.project_dir.as_deref(), Some("/work/zcode"));
-        assert_eq!(session.created_at, Some(100));
-        assert_eq!(session.last_active_at, Some(300));
-        assert_eq!(session.source_path.as_deref(), Some("zcode:z_public"));
-        assert!(session.resume_command.is_none());
     }
 
     #[test]

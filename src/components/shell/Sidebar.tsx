@@ -4,21 +4,16 @@ import { useQuery } from "@tanstack/react-query";
 import { getVersion } from "@tauri-apps/api/app";
 import {
   ArrowLeft,
-  BookOpen,
   ChartColumn,
   ChevronsLeft,
   ChevronsRight,
   Database,
   Folder,
   Globe,
-  History,
   Info,
-  KeyRound,
   Layers,
   LayoutGrid,
-  Puzzle,
   Route,
-  Server,
   Settings,
   SlidersHorizontal,
 } from "lucide-react";
@@ -27,7 +22,6 @@ import type { VisibleApps } from "@/types";
 import { useAppDisplayOrder } from "@/hooks/useAppDisplayOrder";
 import type { GlobalPage, SettingsSection, View } from "@/lib/navigation";
 import { isAppPage } from "@/lib/navigation";
-import { SkillsIcon } from "@/components/BrandIcons";
 import { useUpdate } from "@/contexts/UpdateContext";
 import { useSidebarCollapsed } from "@/hooks/useSidebarCollapsed";
 import { useMoneyFormat } from "@/hooks/useMoneyFormat";
@@ -222,14 +216,8 @@ function MainDirectory({
   const { moneyShort } = useMoneyFormat();
   const { data: settings } = useSettingsQuery();
   const { hasUpdate } = useUpdate();
-  const {
-    appStatus,
-    todayCost,
-    todayTokens,
-    todayRequests,
-    todayHitRate,
-    authNeedsAttention,
-  } = useSidebarStatus();
+  const { appStatus, todayCost, todayTokens, todayRequests, todayHitRate } =
+    useSidebarStatus();
   const { orderedApps } = useAppDisplayOrder(settings, i18n?.language);
   // 顺序跟应用页一致（已安装优先，再按拖动后的 appOrder）
   const apps = orderedApps.filter((app) => visibleApps[app]);
@@ -274,17 +262,6 @@ function MainDirectory({
     trailingLabel?: string;
     alert?: string;
   }[] = [
-    { page: "mcp", label: "MCP", icon: Server },
-    { page: "skills", label: t("nav.skills"), icon: SkillsIcon },
-    { page: "plugins", label: t("nav.plugins"), icon: Puzzle },
-    { page: "prompts", label: t("nav.prompts"), icon: BookOpen },
-    { page: "sessions", label: t("nav.sessions"), icon: History },
-    {
-      page: "auth",
-      label: t("nav.auth"),
-      icon: KeyRound,
-      alert: authNeedsAttention ? t("nav.authNeedsReauth") : undefined,
-    },
     {
       page: "usage",
       label: t("nav.usage"),
@@ -294,8 +271,7 @@ function MainDirectory({
     },
   ];
 
-  const isGlobalSelected = (page: GlobalPage) =>
-    view === page || (page === "skills" && view === "skillsDiscovery");
+  const isGlobalSelected = (page: GlobalPage) => view === page;
 
   return (
     <>

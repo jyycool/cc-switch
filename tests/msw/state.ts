@@ -421,14 +421,3 @@ export const deleteSession = (
   delete sessionMessagesState[sessionMessageKey(providerId, sourcePath)];
   return true;
 };
-
-export const setSessionFixtures = (
-  sessions: SessionMeta[],
-  messages: Record<string, SessionMessage[]>,
-) => {
-  sessionsState = deepClone(sessions) as SessionMeta[];
-  sessionMessagesState = deepClone(messages) as Record<
-    string,
-    SessionMessage[]
-  >;
-};
