@@ -52,8 +52,11 @@ fn check(state: &cc_switch_lib::AppState, app: &AppType) -> Result<(), String> {
         return Err(format!("first connection {connection:?}"));
     }
 
+    // 每个应用用自己的 Key：前一个应用留下的配置文件不会让后一个误通过
+    let second_key = format!("sk-second-{}", app.as_str());
+
     // 换账号后再点一次：还是同一张卡，Key 和地址是新的，模型不变
-    let again = apply("https://other.example", "sk-second")?;
+    let again = apply("https://other.example", &second_key)?;
     if again != id {
         return Err(format!("created a second card {again}"));
     }
@@ -62,7 +65,7 @@ fn check(state: &cc_switch_lib::AppState, app: &AppType) -> Result<(), String> {
     if connection
         != (
             expected_base("https://other.example"),
-            "sk-second".to_string(),
+            second_key.clone(),
         )
     {
         return Err(format!("refreshed connection {connection:?}"));
@@ -75,7 +78,7 @@ fn check(state: &cc_switch_lib::AppState, app: &AppType) -> Result<(), String> {
         return Err(format!("model lost: {text}"));
     }
     // 应用自己的配置文件里也要是新 Key
-    if !live_files_contain(ensure_test_home(), "sk-second") {
+    if !live_files_contain(ensure_test_home(), &second_key) {
         return Err("no live config file has the new key".into());
     }
     Ok(())
