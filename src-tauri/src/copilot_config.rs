@@ -1131,7 +1131,7 @@ fn transact<T>(
                 restore.discard();
             }
             log::warn!(
-                "{} changed after CC Switch wrote it; not rolling back",
+                "{} changed after AI-Stack wrote it; not rolling back",
                 path.display()
             );
             return Ok(());

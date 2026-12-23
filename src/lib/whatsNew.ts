@@ -27,10 +27,13 @@ const modules = import.meta.glob<WhatsNewEntry>("../whats-new/*.json", {
   import: "default",
 });
 
-/** 所有版本的摘要，新到旧 */
-export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = Object.values(modules).sort(
-  (a, b) => compareVersions(b.version, a.version),
-);
+/** 本品牌从哪个上游版本分出来。到它为止的摘要都是上游 CC Switch 的，不给用户看 */
+const UPSTREAM_BASE_VERSION = "4.0.56";
+
+/** AI-Stack 自己的版本摘要，新到旧 */
+export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = Object.values(modules)
+  .filter((entry) => compareVersions(entry.version, UPSTREAM_BASE_VERSION) > 0)
+  .sort((a, b) => compareVersions(b.version, a.version));
 
 /** 当前版本比记录的已看版本新（或从没记录过）：需要处理一次 */
 export function isNewerThanSeen(

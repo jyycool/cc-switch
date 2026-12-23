@@ -181,7 +181,7 @@ function WorkBuddyEditionAccountSection({
       toast.success(
         t("authCenter.workbuddy.reauthPreparedEdition", {
           defaultValue:
-            "{{app}} 打开后会停在登录页。请登录 {{login}}，登录后 CC Switch 会用新的登录替换它的快照。",
+            "{{app}} 打开后会停在登录页。请登录 {{login}}，登录后 AI-Stack 会用新的登录替换它的快照。",
           app: appName,
           login: accountLogin(accountId),
         }),
@@ -201,7 +201,7 @@ function WorkBuddyEditionAccountSection({
           {
             description: t("authCenter.workbuddy.reauthRunningEditionBody", {
               defaultValue:
-                "可以先完全退出 {{app}}（含菜单栏/托盘）再点「重新登录」；也可以直接在 {{app}} 里退出当前账号、重新登录 {{login}}，CC Switch 会自动替换它的快照。",
+                "可以先完全退出 {{app}}（含菜单栏/托盘）再点「重新登录」；也可以直接在 {{app}} 里退出当前账号、重新登录 {{login}}，AI-Stack 会自动替换它的快照。",
               app: appName,
               login: accountLogin(accountId),
             }),
@@ -411,7 +411,7 @@ function WorkBuddyEditionAccountSection({
         {addHint === "already"
           ? t("authCenter.workbuddy.alreadyBody", {
               defaultValue:
-                "要添加另一个账号：先完全退出 {{app}}，点「登录另一个账号」（CC Switch 只在本机让 {{app}} 停在登录页，不会在服务端登出当前账号），在 {{app}} 里登录另一个账号，再回来点「添加账号」。",
+                "要添加另一个账号：先完全退出 {{app}}，点「登录另一个账号」（AI-Stack 只在本机让 {{app}} 停在登录页，不会在服务端登出当前账号），在 {{app}} 里登录另一个账号，再回来点「添加账号」。",
               app: appName,
             })
           : t("authCenter.workbuddy.signedOutBody", {
@@ -429,7 +429,7 @@ function WorkBuddyEditionAccountSection({
       iconName="workbuddy"
       help={t("authCenter.group.workbuddyHelp", {
         defaultValue:
-          "WorkBuddy 桌面端的官方登录。CC Switch 不能替 WorkBuddy 登录，只能收录它当前登着的账号（整组登录文件的快照）。要切换账号，在账号的「…」里选「切换 {{app}} 到这个账号」，或在供应商列表里添加绑定了它的「WorkBuddy 官方登录」卡（同一时间只有一张在「已添加」）。快照只在这台电脑上有效，不会随云同步。",
+          "WorkBuddy 桌面端的官方登录。AI-Stack 不能替 WorkBuddy 登录，只能收录它当前登着的账号（整组登录文件的快照）。要切换账号，在账号的「…」里选「切换 {{app}} 到这个账号」，或在供应商列表里添加绑定了它的「WorkBuddy 官方登录」卡（同一时间只有一张在「已添加」）。快照只在这台电脑上有效，不会随云同步。",
         app: appName,
       })}
       helpSide={helpSide}
@@ -531,7 +531,7 @@ function WorkBuddyEditionAccountSection({
         }
         othersRemain={accounts.length > 1}
         note={t("authCenter.workbuddy.removeNote", {
-          defaultValue: "只删除 CC Switch 里的快照，不会让 {{app}} 退出登录。",
+          defaultValue: "只删除 AI-Stack 里的快照，不会让 {{app}} 退出登录。",
           app: appName,
         })}
         pending={isRemovingAccount}

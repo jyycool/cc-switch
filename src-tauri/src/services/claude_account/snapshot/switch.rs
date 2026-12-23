@@ -177,7 +177,7 @@ fn park_previous(ctx: &Ctx<'_>, plan: &Plan) -> Result<Outcome, AppError> {
             // 资料（`oauthAccount`）由下面的 park 写进去，之后切回时靠它认人
             let dir = layout::stash_dir(ctx.data_dir, &owner.key);
             create_private_dir(&dir)?;
-            log::info!("[ClaudeAccount] 原来的登录不是 CC Switch 的账号，暂存起来，不收录");
+            log::info!("[ClaudeAccount] 原来的登录不是 AI-Stack 的账号，暂存起来，不收录");
             (dir, true)
         }
     };

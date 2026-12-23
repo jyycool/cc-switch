@@ -113,7 +113,7 @@ pub fn assert_config_dir(data_dir: &Path, dir: &Path) -> Result<(), AppError> {
     }
     if !dir.starts_with(accounts_root(data_dir)) {
         return Err(AppError::Message(format!(
-            "账号目录不在 CC Switch 的账号根下: {}",
+            "账号目录不在 AI-Stack 的账号根下: {}",
             dir.display()
         )));
     }

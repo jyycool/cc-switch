@@ -693,8 +693,8 @@ fn import_rejects_header_only_sql_and_keeps_existing_database() -> Result<(), Ap
         .import_sql_string(&header_only)
         .expect_err("缺少原始 schema 的文件必须被拒绝");
     assert!(
-        error.to_string().contains("required CC Switch tables")
-            || error.to_string().contains("CC Switch 必需表"),
+        error.to_string().contains("required AI-Stack tables")
+            || error.to_string().contains("AI-Stack 必需表"),
         "应由原始 schema 校验拒绝，实际错误: {error}"
     );
 

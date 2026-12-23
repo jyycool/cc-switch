@@ -415,8 +415,8 @@ impl Database {
 
         Err(AppError::localized(
             "backup.sql.invalid_format",
-            "仅支持导入由 CC Switch 导出的 SQL 备份文件。",
-            "Only SQL backups exported by CC Switch are supported.",
+            "仅支持导入由 AI-Stack 导出的 SQL 备份文件。",
+            "Only SQL backups exported by AI-Stack are supported.",
         ))
     }
 
@@ -918,8 +918,8 @@ impl Database {
             let names = missing.join(", ");
             return Err(AppError::localized(
                 "backup.sql.invalid_schema",
-                format!("导入的 SQL 缺少 CC Switch 必需表：{names}"),
-                format!("The imported SQL is missing required CC Switch tables: {names}"),
+                format!("导入的 SQL 缺少 AI-Stack 必需表：{names}"),
+                format!("The imported SQL is missing required AI-Stack tables: {names}"),
             ));
         }
 

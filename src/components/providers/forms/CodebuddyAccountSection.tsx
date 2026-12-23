@@ -194,7 +194,7 @@ export const CodebuddyAccountSection: React.FC<
       >
         {t("authCenter.codebuddy.unrecognizedNote", {
           defaultValue:
-            "可能由 WorkBuddy 加密托管。CC Switch 不会改动它，也不能在这里切换账号。",
+            "可能由 WorkBuddy 加密托管。AI-Stack 不会改动它，也不能在这里切换账号。",
         })}
       </Notice>
     ) : undefined;
@@ -276,8 +276,7 @@ export const CodebuddyAccountSection: React.FC<
         }
         othersRemain={accounts.length > 1}
         note={t("authCenter.codebuddy.removeNote", {
-          defaultValue:
-            "只删除 CC Switch 里的副本，不会让 CodeBuddy 退出登录。",
+          defaultValue: "只删除 AI-Stack 里的副本，不会让 CodeBuddy 退出登录。",
         })}
         pending={isRemovingAccount}
         onConfirm={confirmRemove}

@@ -1520,7 +1520,7 @@ fn unrecognized_format() -> AppError {
     AppError::localized(
         "agy.account.unrecognized",
         "Antigravity 的登录格式认不出，已原样暂存，没有改动它",
-        "Antigravity's sign-in is in a format CC Switch does not recognize. It was backed up as-is and left untouched.",
+        "Antigravity's sign-in is in a format AI-Stack does not recognize. It was backed up as-is and left untouched.",
     )
 }
 

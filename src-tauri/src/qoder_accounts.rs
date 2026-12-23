@@ -194,7 +194,7 @@ pub(crate) fn replace(
 ) -> Result<(), String> {
     let _guard = NativeLock::acquire(root)?;
     if read_unlocked(root, edition)?.as_ref() != expected {
-        return Err("Qoder login changed outside CC Switch. Refresh and retry".into());
+        return Err("Qoder login changed outside AI-Stack. Refresh and retry".into());
     }
     let path = credential_path(root, edition);
     if let Some(next) = next {
@@ -279,7 +279,7 @@ impl AccountStore {
         let current = capture(root, edition)?;
         let active = current.as_ref() == Some(expected);
         if was_current && !active {
-            return Err("Qoder login changed outside CC Switch. Refresh and retry".into());
+            return Err("Qoder login changed outside AI-Stack. Refresh and retry".into());
         }
         if active {
             replace(root, edition, current.as_ref(), Some(next))?;

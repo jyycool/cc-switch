@@ -670,6 +670,14 @@ export const iconMetadata: Record<string, IconMetadata> = {
     keywords: ["openclaw", "lobster", "claw"],
     defaultColor: "#ff4f40",
   },
+  aistack: {
+    name: "aistack",
+    displayName: "AI-Stack",
+    shape: "tile",
+    category: "ai-provider",
+    keywords: ["ai-stack"],
+    defaultColor: "#1677FF",
+  },
   antigravity: {
     name: "antigravity",
     displayName: "Antigravity",

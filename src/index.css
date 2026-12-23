@@ -29,8 +29,8 @@
 
     --border: 240 10.2% 90.4%;
     --input: 240 10.2% 90.4%;
-    /* 焦点环 = 主题色 #F97316（docs/design-system.html） */
-    --ring: 24.6 95% 53.1%;
+    /* 焦点环 = AI-Stack 品牌蓝 #1677FF */
+    --ring: 215 100% 54.3%;
 
     --radius: 0.5rem;
   }
@@ -61,13 +61,13 @@
     --border: 240 5.3% 25.7%;
     --input: 240 5.3% 25.7%;
     /* 深色下焦点色压低饱和度和亮度（约 #d8783a），亮橙描边在深底上太刺眼 */
-    --ring: 24 66% 54%;
+    --ring: 211 100% 70.6%;
   }
 
   /* v7 设计 token（docs/research/2026-09-30-ui-design-v7/project/tokens.css）。
      --border / --ring 沿用上面的 HSL 版本，其余照设计稿的名字。
-     --action-* 是实心按钮、开关的开、勾选框的操作色；主题色 #F97316 只覆盖这一组和 --ring。
-     --action-text：橙色当文字用（链接）时用深一档，保证对比度。 */
+     --action-* 是实心按钮、开关的开、勾选框的操作色；品牌蓝 #1677FF 只覆盖这一组和 --ring。
+     --action-text：品牌蓝当文字用（链接）时用深一档，保证对比度。 */
   :root {
     --bg-app: #ffffff;
     --bg-sidebar: #f5f5f7;
@@ -78,11 +78,11 @@
     --text-1: #18181b;
     --text-2: #52525b;
     --text-3: #65656e;
-    --action-bg: #f97316;
+    --action-bg: #1677ff;
     --action-fg: #ffffff;
-    --action-hover: #ea620a;
-    --action-text: #c2410c;
-    --action-soft: #fff1e6;
+    --action-hover: #0958d9;
+    --action-text: #0958d9;
+    --action-soft: #e6f4ff;
     --inverse-bg: #18181b;
     --inverse-fg: #ffffff;
     --inverse-hover: #2e2e33;
@@ -173,13 +173,13 @@
     --text-1: #e4e4e7;
     --text-2: #ababb3;
     --text-3: #9a9aa2;
-    /* 深色模式：实心块压暗一档（大面积不刺眼）+ 白字；文字、焦点描边用亮一档的 #fb923c */
-    --action-bg: #ea580c;
+    /* 深色模式：实心块压暗一档（大面积不刺眼）+ 白字；文字、焦点描边用亮一档的 #69b1ff */
+    --action-bg: #1668dc;
     --action-fg: #ffffff;
-    --action-hover: #f06d1f;
-    --action-text: #fb923c;
-    /* 深色下浅橙底用半透明叠在卡片 / 侧栏底色上：不透明的深橙会发闷、像一块棕色 */
-    --action-soft: rgba(249, 115, 21, 0.12);
+    --action-hover: #3c89e8;
+    --action-text: #69b1ff;
+    /* 深色下浅蓝底用半透明叠在卡片 / 侧栏底色上：不透明的深蓝会发闷 */
+    --action-soft: rgba(22, 119, 255, 0.16);
     --inverse-bg: #f4f4f5;
     --inverse-fg: #18181b;
     --inverse-hover: #e4e4e7;

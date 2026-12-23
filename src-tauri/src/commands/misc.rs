@@ -1452,7 +1452,7 @@ pub async fn run_tool_lifecycle_action(
                         return Err(if manager == "yarn" {
                             "Yarn Classic (1.x) is required for global installs.".into()
                         } else if manager == "pnpm" {
-                            "pnpm global bin directory is unavailable. Run pnpm setup in your terminal and restart CC Switch.".into()
+                            "pnpm global bin directory is unavailable. Run pnpm setup in your terminal and restart AI-Stack.".into()
                         } else if manager == "powershell" {
                             "PowerShell is not available.".into()
                         } else if manager == "cmd" {

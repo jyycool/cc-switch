@@ -41,6 +41,7 @@ import { DRAG_REGION_ATTR, DRAG_REGION_STYLE, isMac } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 import type { TourAnchor } from "@/components/OnboardingTour";
 import { APP_DISPLAY_NAME, AppGlyph } from "./AppGlyph";
+import brandLogo from "@/assets/icons/logo.svg";
 import { AiStackAccountCard } from "./AiStackAccountCard";
 
 const NO_DRAG = { WebkitAppRegion: "no-drag" } as React.CSSProperties;
@@ -100,17 +101,17 @@ export function Sidebar(props: SidebarProps) {
   );
 }
 
-/** 左上角品牌：方形字标 + 「AI-Stack / AI 编程工具中心」两行 */
+/** 左上角品牌：品牌图标 + 「AI-Stack / AI 编程工具中心」两行 */
 function BrandMark() {
   const { t } = useTranslation();
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span
-        aria-hidden="true"
-        className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-[7px] bg-fg-1 text-[13px] font-bold text-surface"
-      >
-        A
-      </span>
+      <img
+        src={brandLogo}
+        alt=""
+        draggable={false}
+        className="h-[26px] w-[26px] shrink-0"
+      />
       <span className="flex min-w-0 flex-col leading-tight">
         <span className="truncate text-strong font-semibold text-fg-1">
           AI-Stack
@@ -758,7 +759,7 @@ function SettingsDirectory({
       </div>
       {!collapsed && version && (
         <div className="shrink-0 px-4 pb-4 text-caption text-fg-3">
-          CC Switch v{version}
+          AI-Stack v{version}
         </div>
       )}
     </>

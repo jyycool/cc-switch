@@ -983,7 +983,7 @@ fn spawn_loopback_check(state: &AppState, app: &AppType, notify: bool) {
             return;
         };
         log::warn!(
-            "[MODE] {} 的本地路由 {origin} 按系统代理访问回不到 CC Switch（{reason}），\
+            "[MODE] {} 的本地路由 {origin} 按系统代理访问回不到 AI-Stack（{reason}），\
              客户端的请求可能被系统代理接走",
             app.as_str()
         );

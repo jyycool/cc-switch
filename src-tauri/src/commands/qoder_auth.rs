@@ -273,7 +273,7 @@ pub async fn use_qoder_account(
         } else {
             // A native refresh may rotate the token. Keep its only durable copy
             // instead of replacing it with a credential that can no longer renew.
-            return Err(format!("Qoder switched accounts, but CC Switch could not save the refreshed login ({error}). The previous account is still saved in the account list"));
+            return Err(format!("Qoder switched accounts, but AI-Stack could not save the refreshed login ({error}). The previous account is still saved in the account list"));
         }
         return Err(error);
     }

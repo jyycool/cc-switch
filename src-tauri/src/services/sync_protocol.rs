@@ -285,8 +285,8 @@ pub(crate) fn validate_upload_against_remote_encryption(
         )),
         RemoteEncryptionStatus::UnsupportedVersion(version) => Err(localized(
             "sync.encryption.unsupported_version",
-            format!("远端同步数据使用了不受支持的加密格式 (v{version})，请升级 CC Switch 后重试。"),
-            format!("Remote sync data uses an unsupported encryption format (v{version}). Upgrade CC Switch and try again."),
+            format!("远端同步数据使用了不受支持的加密格式 (v{version})，请升级 AI-Stack 后重试。"),
+            format!("Remote sync data uses an unsupported encryption format (v{version}). Upgrade AI-Stack and try again."),
         )),
         RemoteEncryptionStatus::Malformed => Err(localized(
             "sync.encryption.invalid_metadata",
@@ -315,8 +315,8 @@ pub(crate) fn validate_download_against_remote_encryption(
         )),
         RemoteEncryptionStatus::UnsupportedVersion(version) => Err(localized(
             "sync.encryption.unsupported_version",
-            format!("远端同步数据使用了不受支持的加密格式 (v{version})，请升级 CC Switch 后重试。"),
-            format!("Remote sync data uses an unsupported encryption format (v{version}). Upgrade CC Switch and try again."),
+            format!("远端同步数据使用了不受支持的加密格式 (v{version})，请升级 AI-Stack 后重试。"),
+            format!("Remote sync data uses an unsupported encryption format (v{version}). Upgrade AI-Stack and try again."),
         )),
         RemoteEncryptionStatus::Malformed => Err(localized(
             "sync.encryption.invalid_metadata",

@@ -51,6 +51,7 @@ import {
 } from "@/utils/providerCapabilities";
 import { useProviderHealth } from "@/lib/query/failover";
 import { useUsageQuery } from "@/lib/query/queries";
+import { AISTACK_CATEGORY } from "@/lib/api/aistack";
 import { resolveProviderIcon } from "@/utils/providerIcon";
 import { isWorkBuddyOfficial } from "@/components/providers/workbuddyOfficial";
 import { WorkBuddyOfficialAccountLine } from "@/components/providers/WorkBuddyOfficialAccountLine";
@@ -541,7 +542,10 @@ export function ProviderCard({
         )}
 
         <ProviderIconBox
-          icon={resolveProviderIcon(appId, provider.icon, provider.iconColor)}
+          icon={
+            resolveProviderIcon(appId, provider.icon, provider.iconColor) ??
+            (provider.category === AISTACK_CATEGORY ? "aistack" : undefined)
+          }
           name={provider.name}
           color={provider.iconColor}
           className={cn(

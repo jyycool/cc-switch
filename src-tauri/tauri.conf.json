@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "CC Switch",
+  "productName": "AI-Stack",
   "version": "4.0.56",
   "identifier": "com.ccswitch.desktop",
   "build": {
@@ -39,12 +39,11 @@
     "active": true,
     "targets": "all",
     "createUpdaterArtifacts": true,
-    "publisher": "CC Switch",
-    "homepage": "https://ccswitch.io",
+    "publisher": "AI-Stack",
     "copyright": "Copyright (c) 2025 Jason Young",
     "category": "DeveloperTool",
     "shortDescription": "All-in-One Assistant for Claude Code, Codex & Gemini CLI",
-    "longDescription": "CC Switch is an All-in-One Assistant for Claude Code, Codex & Gemini CLI.",
+    "longDescription": "AI-Stack is an All-in-One Assistant for Claude Code, Codex & Gemini CLI.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

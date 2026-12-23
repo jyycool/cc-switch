@@ -69,7 +69,7 @@ export function UpstreamStreamModeField({
         <HelpTip title={label}>
           {t("providerForm.upstreamStreamModeHelp", {
             defaultValue:
-              "只改 CC Switch 发给这家供应商的请求，客户端收到的格式不变。改成非流式后，要等整段回答生成完才开始显示，回答很长时可能超时。",
+              "只改 AI-Stack 发给这家供应商的请求，客户端收到的格式不变。改成非流式后，要等整段回答生成完才开始显示，回答很长时可能超时。",
           })}
         </HelpTip>
       </div>

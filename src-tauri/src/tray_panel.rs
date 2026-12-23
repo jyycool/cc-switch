@@ -498,7 +498,7 @@ fn create_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let resizable = false;
     let window =
         WebviewWindowBuilder::new(app, PANEL_LABEL, WebviewUrl::App("tray-panel.html".into()))
-            .title("CC Switch")
+            .title("AI-Stack")
             .inner_size(MAIN_WIDTH, 420.0)
             .resizable(resizable)
             .maximizable(false)

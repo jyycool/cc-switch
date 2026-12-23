@@ -227,7 +227,7 @@ pub(crate) fn note_tombstones(
     };
     if let Err(error) = crate::config::write_json_file(&store.file(TOMBSTONE_MARKER), &marker) {
         // 记不下来照样切：几秒后的删除不靠它，只是退出、崩溃后没法接着删
-        log::warn!("[Claude] 记录墓碑失败，CC Switch 提前退出时可能留下空值: {error}");
+        log::warn!("[Claude] 记录墓碑失败，AI-Stack 提前退出时可能留下空值: {error}");
     }
     Some(keys)
 }
