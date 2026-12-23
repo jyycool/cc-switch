@@ -612,6 +612,59 @@ pub async fn balance() -> Result<AiStackBalance, AppError> {
         .ok_or_else(|| AppError::Message("AI-Stack API Key 已失效，请重新登录".into()))
 }
 
+/// 新建卡片时用的模型：取平台给这把 Key 开放的模型列表，从里面挑一个。
+/// Key 被停用时重取一把再试，`api_key` 换成新的。
+pub async fn default_model(issuer: &str, api_key_in_use: &mut String) -> Result<String, AppError> {
+    let mut result = list_models(issuer, api_key_in_use).await;
+    if matches!(&result, Err(e) if e.contains("HTTP 401") || e.contains("HTTP 403")) {
+        *api_key_in_use = api_key(true).await?;
+        result = list_models(issuer, api_key_in_use).await;
+    }
+    let models =
+        result.map_err(|e| AppError::Message(format!("获取 AI-Stack 模型列表失败: {e}")))?;
+    pick_model(&models)
+        .map(str::to_string)
+        .ok_or_else(|| AppError::Message("AI-Stack 没有返回可用的模型，请联系平台管理员".into()))
+}
+
+async fn list_models(issuer: &str, key: &str) -> Result<Vec<String>, String> {
+    let models = crate::services::model_fetch::fetch_models(
+        &format!("{issuer}/v1"),
+        key,
+        false,
+        None,
+        None,
+        None,
+        None,
+        false,
+    )
+    .await?;
+    Ok(models.into_iter().map(|model| model.id).collect())
+}
+
+/// 模型名里的版本号，如 `claude-sonnet-4-5-20250929` → `[4, 5]`（日期不算）
+fn model_version(id: &str) -> Vec<u32> {
+    id.split(|c: char| !c.is_ascii_digit())
+        .filter_map(|part| part.parse().ok())
+        .filter(|number| *number < 100)
+        .collect()
+}
+
+/// 按编程常用的系列依次找，同系列取版本最新的，再取名字最短的（不带 `-mini`、`-thinking`
+/// 这类后缀）；都没有时用列表里的第一个。用户之后可以在卡片里改。
+fn pick_model(models: &[String]) -> Option<&str> {
+    ["claude-sonnet", "gpt-5", "claude", "gpt"]
+        .iter()
+        .find_map(|family| {
+            models
+                .iter()
+                .filter(|id| id.to_ascii_lowercase().contains(family))
+                .max_by_key(|id| (model_version(id), std::cmp::Reverse(id.len())))
+        })
+        .or_else(|| models.first())
+        .map(String::as_str)
+}
+
 /// 退出：撤销 refresh_token（作废该授权下全部令牌），再删本地文件。撤销失败也照样退出。
 pub async fn logout() -> Result<(), AppError> {
     let config = load_config();
@@ -649,6 +702,60 @@ mod tests {
             pkce_challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
             "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
         );
+    }
+
+    #[test]
+    fn pick_model_prefers_the_newest_plain_coding_model() {
+        let pick = |ids: &[&str]| {
+            let ids: Vec<String> = ids.iter().map(|id| id.to_string()).collect();
+            pick_model(&ids).map(str::to_string)
+        };
+        assert_eq!(
+            pick(&[
+                "gpt-5.2",
+                "claude-sonnet-4-20250514",
+                "claude-sonnet-4-5-20250929-thinking",
+                "claude-sonnet-4-5-20250929",
+            ])
+            .as_deref(),
+            Some("claude-sonnet-4-5-20250929")
+        );
+        assert_eq!(
+            pick(&["deepseek-chat", "gpt-5-mini", "gpt-5"]).as_deref(),
+            Some("gpt-5")
+        );
+        assert_eq!(
+            pick(&["deepseek-chat", "qwen3"]).as_deref(),
+            Some("deepseek-chat")
+        );
+        assert_eq!(pick(&[]), None);
+    }
+
+    /// 本机假平台：核对请求路径和 Key，返回一份模型列表
+    #[tokio::test]
+    async fn default_model_reads_the_platform_model_list() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let issuer = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut buf = vec![0u8; 4096];
+            let n = stream.read(&mut buf).await.unwrap();
+            let body = r#"{"data":[{"id":"deepseek-chat"},{"id":"claude-sonnet-5"}]}"#;
+            let response = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            );
+            stream.write_all(response.as_bytes()).await.unwrap();
+            String::from_utf8_lossy(&buf[..n]).to_ascii_lowercase()
+        });
+        let mut key = "sk-test".to_string();
+        assert_eq!(
+            default_model(&issuer, &mut key).await.unwrap(),
+            "claude-sonnet-5"
+        );
+        let request = server.await.unwrap();
+        assert!(request.starts_with("get /v1/models "));
+        assert!(request.contains("authorization: bearer sk-test"));
     }
 
     #[test]

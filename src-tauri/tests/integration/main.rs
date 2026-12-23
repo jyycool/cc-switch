@@ -4,6 +4,7 @@
 //! `cc_switch_lib` 和全部依赖：链接时间和 target 目录的占用都随文件数成倍增长。
 //! 新的集成测试写成本目录下的模块，在这里登记，不要再在 `tests/` 顶层加文件。
 
+mod aistack_commands;
 mod support;
 
 mod app_config_load;

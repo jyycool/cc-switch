@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { aistackApi, type AiStackConfig } from "@/lib/api/aistack";
 import type { AppId } from "@/lib/api/types";
 import { toast } from "@/lib/toast";
+import { refreshAdditiveLiveState } from "./additiveLiveState";
 
 export const aistackKeys = {
   session: ["aistack", "session"] as const,
@@ -97,6 +98,7 @@ export function useAiStackConfigureApp() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["providers", app] }),
         queryClient.invalidateQueries({ queryKey: [app] }),
+        refreshAdditiveLiveState(queryClient, app),
         queryClient.invalidateQueries({ queryKey: aistackKeys.balance }),
       ]);
       toast.success(t("aistack.configured"));
