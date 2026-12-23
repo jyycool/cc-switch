@@ -62,12 +62,7 @@ fn check(state: &cc_switch_lib::AppState, app: &AppType) -> Result<(), String> {
     }
     let card = read(&id)?;
     let connection = card.resolve_usage_credentials(app);
-    if connection
-        != (
-            expected_base("https://other.example"),
-            second_key.clone(),
-        )
-    {
+    if connection != (expected_base("https://other.example"), second_key.clone()) {
         return Err(format!("refreshed connection {connection:?}"));
     }
     let text = card.settings_config.to_string();
