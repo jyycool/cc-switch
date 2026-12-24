@@ -103,11 +103,21 @@
             (REMOVE = "ALL" AND NOT UPGRADINGPRODUCTCODE) OR (WIX_UPGRADE_DETECTED AND DESKTOPSHORTCUTEXISTS AND NOT REMOVE AND CREATEDESKTOPSHORTCUT &lt;&gt; "1")
         </SetProperty>
 
+        <!-- Explorer caches icons by path, so after an upgrade the shortcuts would keep showing the icon
+             of the version they were first drawn with. Ask it to reload them. -->
+        <CustomAction Id="RefreshShortcutIcons" BinaryKey="WixCA" DllEntry="CAQuietExec"
+                      Execute="deferred" Impersonate="yes" Return="ignore" />
+        <SetProperty Id="RefreshShortcutIcons" Before="RefreshShortcutIcons" Sequence="execute"
+                     Value="&quot;[SystemFolder]ie4uinit.exe&quot; -show">
+            NOT REMOVE
+        </SetProperty>
+
         <InstallExecuteSequence>
             <Custom Action="RemoveDesktopShortcut" After="RemoveShortcuts">
                 (REMOVE = "ALL" AND NOT UPGRADINGPRODUCTCODE) OR (WIX_UPGRADE_DETECTED AND DESKTOPSHORTCUTEXISTS AND NOT REMOVE AND CREATEDESKTOPSHORTCUT &lt;&gt; "1")
             </Custom>
             <Custom Action="CreateDesktopShortcut" After="CreateShortcuts">NOT REMOVE AND CREATEDESKTOPSHORTCUT = "1"</Custom>
+            <Custom Action="RefreshShortcutIcons" After="CreateDesktopShortcut">NOT REMOVE</Custom>
         </InstallExecuteSequence>
 
         <Media Id="1" Cabinet="app.cab" EmbedCab="yes" />

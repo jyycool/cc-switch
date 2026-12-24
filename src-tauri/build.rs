@@ -1,5 +1,7 @@
 fn main() {
     tauri_build::build();
+    // tauri-build 不监听图标：换了图标后增量编译会继续把旧图标嵌进 exe
+    println!("cargo:rerun-if-changed=icons");
 
     // Windows: Embed Common Controls v6 manifest for test binaries
     //

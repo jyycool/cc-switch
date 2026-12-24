@@ -64,6 +64,8 @@ pub mod qoder_models;
 mod services;
 mod session_manager;
 mod settings;
+#[cfg(target_os = "windows")]
+mod single_instance;
 mod store;
 mod sync_utils;
 #[cfg(test)]
@@ -524,6 +526,9 @@ pub fn run() {
         );
     }
 
+    #[cfg(target_os = "windows")]
+    let startup_turn = single_instance::begin();
+
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
@@ -535,6 +540,19 @@ pub fn run() {
             let app = app.clone();
             tauri::async_runtime::spawn_blocking(move || handle_second_instance(&app, args));
         }));
+    }
+
+    // 插件按注册顺序初始化：到这里单实例插件已经建好接收窗口，下一个实例可以启动了
+    #[cfg(target_os = "windows")]
+    {
+        builder = builder.plugin(
+            tauri::plugin::Builder::<_, ()>::new("single-instance-startup")
+                .setup(move |_, _| {
+                    drop(startup_turn);
+                    Ok(())
+                })
+                .build(),
+        );
     }
 
     #[cfg(target_os = "windows")]
