@@ -276,7 +276,7 @@ Claude Code, Codex, Gemini CLI 같은 AI 코딩 도구는 저마다 설정 형�
 
 ### Windows 사용자
 
-[Releases](../../releases) 페이지에서 최신 `CC-Switch-v{version}-Windows.msi` 설치 프로그램 또는 `CC-Switch-v{version}-Windows-Portable.zip` 포터블 버전을 다운로드하세요. Windows on ARM에서는 `CC-Switch-v{version}-Windows-arm64.msi` 또는 `CC-Switch-v{version}-Windows-arm64-Portable.zip`을 다운로드하세요.
+[Releases](../../releases) 페이지에서 최신 `aistack-v{version}-Windows.msi` 설치 프로그램 또는 `aistack-v{version}-Windows-Portable.zip` 포터블 버전을 다운로드하세요. Windows on ARM에서는 `aistack-v{version}-Windows-arm64.msi` 또는 `aistack-v{version}-Windows-arm64-Portable.zip`을 다운로드하세요.
 
 ### macOS 사용자
 
@@ -294,7 +294,7 @@ brew upgrade --cask cc-switch
 
 **방법 2: 수동 다운로드**
 
-[Releases](../../releases) 페이지에서 `CC-Switch-v{version}-macOS.dmg`(권장) 또는 `.zip`을 다운로드하세요. Apple Silicon과 Intel Mac 모두에서 네이티브로 실행되는 유니버설 빌드입니다.
+[Releases](../../releases) 페이지에서 `aistack-v{version}-macOS.dmg`(권장) 또는 `.zip`을 다운로드하세요. Apple Silicon과 Intel Mac 모두에서 네이티브로 실행되는 유니버설 빌드입니다.
 
 > **참고**: macOS용 CC Switch는 코드 서명되어 있고 Apple의 공증을 받았습니다. 바로 설치하고 열 수 있습니다.
 
@@ -310,9 +310,9 @@ paru -S cc-switch-bin
 
 [Releases](../../releases) 페이지에서 최신 Linux 빌드를 다운로드하세요:
 
-- `CC-Switch-v{version}-Linux-x86_64.deb` / `-Linux-arm64.deb` (Debian/Ubuntu)
-- `CC-Switch-v{version}-Linux-x86_64.rpm` / `-Linux-arm64.rpm` (Fedora 및 WebKitGTK 4.1을 제공하는 기타 RPM 배포판)
-- `CC-Switch-v{version}-Linux-x86_64.AppImage` / `-Linux-arm64.AppImage` (위 요구 사항을 충족하는 모든 배포판)
+- `aistack-v{version}-Linux-x86_64.deb` / `-Linux-arm64.deb` (Debian/Ubuntu)
+- `aistack-v{version}-Linux-x86_64.rpm` / `-Linux-arm64.rpm` (Fedora 및 WebKitGTK 4.1을 제공하는 기타 RPM 배포판)
+- `aistack-v{version}-Linux-x86_64.AppImage` / `-Linux-arm64.AppImage` (위 요구 사항을 충족하는 모든 배포판)
 
 > **Flatpak**: 공식 릴리스에는 포함되지 않습니다. `.deb`로 직접 빌드할 수 있으며, 방법은 [`flatpak/README.md`](flatpak/README.md)를 참고하세요.
 
@@ -580,7 +580,7 @@ CC Switch 자체는 그래픽 인터페이스가 필요한 데스크톱 앱으�
 AppImage는 과거의 네이티브 Wayland 크래시를 피하기 위해 `GDK_BACKEND=x11`(XWayland)을 강제합니다. 최신 Wayland + NVIDIA 환경에서는 이로 인해 웹 콘텐츠 영역을 클릭할 수 없게 되고(제목 표시줄 버튼은 계속 동작) 크기를 조절하면 화면이 검게 변할 수 있습니다. 옵트인 탈출구를 지정해 실행하면 네이티브 Wayland로 되돌릴 수 있습니다:
 
 ```bash
-CC_SWITCH_GDK_BACKEND=wayland ./CC-Switch-*.AppImage
+CC_SWITCH_GDK_BACKEND=wayland ./aistack-*.AppImage
 ```
 
 데스크톱 아이콘으로 실행한다면 `.desktop` 파일의 `Exec=` 줄에 추가하거나(예: `env CC_SWITCH_GDK_BACKEND=wayland /path/to/AppImage`) 세션 환경에 설정하세요. 이 변수는 범용입니다. 클릭이 먹히지 않는 타일링 Wayland 컴포지터(sway/Hyprland)에서는 대신 `CC_SWITCH_GDK_BACKEND=x11`을 시도해 보세요. 설정하지 않으면 기본 동작이 유지됩니다.
@@ -593,7 +593,7 @@ CC_SWITCH_GDK_BACKEND=wayland ./CC-Switch-*.AppImage
 WebKitGTK 2.54.4 이상에서 GPU 렌더링 장치를 사용할 수 있으면 CC Switch는 WebView 가속을 켜고 공유 메모리로 화면을 전송합니다. 창이 하얗게 비거나, 화면이 깨지거나, 창 크기를 조절할 때 충돌하면 CC Switch를 종료한 뒤 `CC_SWITCH_DISABLE_GPU=1`로 다시 실행하세요.
 
 ```bash
-CC_SWITCH_DISABLE_GPU=1 ./CC-Switch-*.AppImage
+CC_SWITCH_DISABLE_GPU=1 ./aistack-*.AppImage
 ```
 
 </details>

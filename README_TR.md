@@ -276,7 +276,7 @@ Claude Code, Codex ve Gemini CLI gibi yapay zeka kodlama araçlarının her biri
 
 ### Windows Kullanıcıları
 
-[Releases](../../releases) sayfasından en son `CC-Switch-v{version}-Windows.msi` yükleyicisini veya `CC-Switch-v{version}-Windows-Portable.zip` taşınabilir sürümünü indirin. Windows on ARM için `CC-Switch-v{version}-Windows-arm64.msi` veya `CC-Switch-v{version}-Windows-arm64-Portable.zip` dosyasını indirin.
+[Releases](../../releases) sayfasından en son `aistack-v{version}-Windows.msi` yükleyicisini veya `aistack-v{version}-Windows-Portable.zip` taşınabilir sürümünü indirin. Windows on ARM için `aistack-v{version}-Windows-arm64.msi` veya `aistack-v{version}-Windows-arm64-Portable.zip` dosyasını indirin.
 
 ### macOS Kullanıcıları
 
@@ -294,7 +294,7 @@ brew upgrade --cask cc-switch
 
 **Yöntem 2: Elle indirme**
 
-[Releases](../../releases) sayfasından `CC-Switch-v{version}-macOS.dmg` (önerilir) veya `.zip` dosyasını indirin. Bu bir Universal derlemedir ve hem Apple Silicon hem de Intel Mac'lerde yerel olarak çalışır.
+[Releases](../../releases) sayfasından `aistack-v{version}-macOS.dmg` (önerilir) veya `.zip` dosyasını indirin. Bu bir Universal derlemedir ve hem Apple Silicon hem de Intel Mac'lerde yerel olarak çalışır.
 
 > **Not**: macOS için CC Switch, Apple tarafından kod imzalı ve noter onaylıdır. Doğrudan kurup açabilirsiniz.
 
@@ -310,9 +310,9 @@ paru -S cc-switch-bin
 
 En son Linux derlemesini [Releases](../../releases) sayfasından indirin:
 
-- `CC-Switch-v{version}-Linux-x86_64.deb` / `-Linux-arm64.deb` (Debian/Ubuntu)
-- `CC-Switch-v{version}-Linux-x86_64.rpm` / `-Linux-arm64.rpm` (Fedora ve WebKitGTK 4.1 içeren diğer RPM dağıtımları)
-- `CC-Switch-v{version}-Linux-x86_64.AppImage` / `-Linux-arm64.AppImage` (yukarıdaki gereksinimleri karşılayan herhangi bir dağıtım)
+- `aistack-v{version}-Linux-x86_64.deb` / `-Linux-arm64.deb` (Debian/Ubuntu)
+- `aistack-v{version}-Linux-x86_64.rpm` / `-Linux-arm64.rpm` (Fedora ve WebKitGTK 4.1 içeren diğer RPM dağıtımları)
+- `aistack-v{version}-Linux-x86_64.AppImage` / `-Linux-arm64.AppImage` (yukarıdaki gereksinimleri karşılayan herhangi bir dağıtım)
 
 > **Flatpak**: Resmi sürümlere dahil değildir. `.deb` dosyasından kendiniz derleyebilirsiniz — talimatlar için [`flatpak/README.md`](flatpak/README.md) dosyasına bakın.
 
@@ -580,7 +580,7 @@ CC Switch CLI varsayılan olarak `~/.cc-switch` veri dizinini masaüstü uygulam
 AppImage, geçmişteki yerel Wayland çökmesini önlemek için `GDK_BACKEND=x11` (XWayland) değerini zorlar. Daha yeni Wayland + NVIDIA kurulumlarında bu, web içeriği alanının tıklanamaz kalmasına (başlık çubuğu düğmeleri çalışmaya devam eder) ve yeniden boyutlandırmada ekranın kararmasına yol açabilir. Yerel Wayland'e geri dönmek için isteğe bağlı kaçış yolunu kullanarak başlatın:
 
 ```bash
-CC_SWITCH_GDK_BACKEND=wayland ./CC-Switch-*.AppImage
+CC_SWITCH_GDK_BACKEND=wayland ./aistack-*.AppImage
 ```
 
 Bir masaüstü simgesinden başlatıyorsanız bunu `.desktop` dosyasındaki `Exec=` satırına ekleyin (ör. `env CC_SWITCH_GDK_BACKEND=wayland /path/to/AppImage`) veya oturum ortamınızda ayarlayın. Değişken geneldir: tıklamaların çalışmadığı döşemeli Wayland birleştiricilerinde (sway/Hyprland) bunun yerine `CC_SWITCH_GDK_BACKEND=x11` deneyin. Ayarlamadan bırakmak varsayılan davranışı korur.
@@ -593,7 +593,7 @@ Bir masaüstü simgesinden başlatıyorsanız bunu `.desktop` dosyasındaki `Exe
 WebKitGTK 2.54.4 veya daha yeni sürümlerde erişilebilir GPU işleme aygıtı varsa CC Switch WebView hızlandırmasını açar ve kareleri paylaşılan bellekle aktarır. Boş pencere, çizim bozuklukları ya da pencere yeniden boyutlandırılırken çökme görürseniz CC Switch'ten çıkıp `CC_SWITCH_DISABLE_GPU=1` ile yeniden başlatın.
 
 ```bash
-CC_SWITCH_DISABLE_GPU=1 ./CC-Switch-*.AppImage
+CC_SWITCH_DISABLE_GPU=1 ./aistack-*.AppImage
 ```
 
 </details>

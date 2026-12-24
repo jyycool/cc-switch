@@ -276,7 +276,7 @@ Claude Code、Codex、Gemini CLI 等 AI 程式開發工具各有自己的設定�
 
 ### Windows 使用者
 
-請從 [Releases](../../releases) 頁面下載最新的 `CC-Switch-v{version}-Windows.msi` 安裝程式，或 `CC-Switch-v{version}-Windows-Portable.zip` 免安裝版。若是 Windows on ARM，請下載 `CC-Switch-v{version}-Windows-arm64.msi` 或 `CC-Switch-v{version}-Windows-arm64-Portable.zip`。
+請從 [Releases](../../releases) 頁面下載最新的 `aistack-v{version}-Windows.msi` 安裝程式，或 `aistack-v{version}-Windows-Portable.zip` 免安裝版。若是 Windows on ARM，請下載 `aistack-v{version}-Windows-arm64.msi` 或 `aistack-v{version}-Windows-arm64-Portable.zip`。
 
 ### macOS 使用者
 
@@ -294,7 +294,7 @@ brew upgrade --cask cc-switch
 
 **方式二：手動下載**
 
-從 [Releases](../../releases) 頁面下載 `CC-Switch-v{version}-macOS.dmg`（建議）或 `.zip`。這是 Universal 版本，可在 Apple Silicon 與 Intel Mac 上原生執行。
+從 [Releases](../../releases) 頁面下載 `aistack-v{version}-macOS.dmg`（建議）或 `.zip`。這是 Universal 版本，可在 Apple Silicon 與 Intel Mac 上原生執行。
 
 > **注意**：macOS 版 CC Switch 已通過程式碼簽署並經 Apple 公證，可直接安裝並開啟。
 
@@ -310,9 +310,9 @@ paru -S cc-switch-bin
 
 請從 [Releases](../../releases) 頁面下載最新的 Linux 版本：
 
-- `CC-Switch-v{version}-Linux-x86_64.deb` / `-Linux-arm64.deb`（Debian/Ubuntu）
-- `CC-Switch-v{version}-Linux-x86_64.rpm` / `-Linux-arm64.rpm`（Fedora 及其他附帶 WebKitGTK 4.1 的 RPM 發行版）
-- `CC-Switch-v{version}-Linux-x86_64.AppImage` / `-Linux-arm64.AppImage`（任何符合上述需求的發行版）
+- `aistack-v{version}-Linux-x86_64.deb` / `-Linux-arm64.deb`（Debian/Ubuntu）
+- `aistack-v{version}-Linux-x86_64.rpm` / `-Linux-arm64.rpm`（Fedora 及其他附帶 WebKitGTK 4.1 的 RPM 發行版）
+- `aistack-v{version}-Linux-x86_64.AppImage` / `-Linux-arm64.AppImage`（任何符合上述需求的發行版）
 
 > **Flatpak**：官方發行版不提供。你可以自行從 `.deb` 建置——步驟請見 [`flatpak/README.md`](flatpak/README.md)。
 
@@ -580,7 +580,7 @@ CC Switch 本身只以需要圖形介面的桌面應用程式形式發行（系�
 AppImage 會強制設定 `GDK_BACKEND=x11`（XWayland），以避開過去原生 Wayland 的當機問題。在較新的 Wayland + NVIDIA 環境中，這可能導致網頁內容區域無法點擊（標題列按鈕仍可使用），並在調整大小時黑屏。請使用選擇性啟用的逃生開關啟動，以切換回原生 Wayland：
 
 ```bash
-CC_SWITCH_GDK_BACKEND=wayland ./CC-Switch-*.AppImage
+CC_SWITCH_GDK_BACKEND=wayland ./aistack-*.AppImage
 ```
 
 如果你是從桌面圖示啟動，請把它加到 `.desktop` 檔的 `Exec=` 行（例如 `env CC_SWITCH_GDK_BACKEND=wayland /path/to/AppImage`），或設定在你的工作階段環境中。這個變數是通用的：在點擊沒有反應的平鋪式 Wayland 合成器（sway/Hyprland）上，請改試 `CC_SWITCH_GDK_BACKEND=x11`。不設定則維持預設行為。
@@ -593,7 +593,7 @@ CC_SWITCH_GDK_BACKEND=wayland ./CC-Switch-*.AppImage
 WebKitGTK 2.54.4 及以上版本在 GPU 算繪裝置可用時會啟用 WebView 加速，並透過共享記憶體傳輸畫面。若遇到白畫面、繪製異常或調整視窗大小時當機，請結束 CC Switch 後以 `CC_SWITCH_DISABLE_GPU=1` 重新啟動。
 
 ```bash
-CC_SWITCH_DISABLE_GPU=1 ./CC-Switch-*.AppImage
+CC_SWITCH_DISABLE_GPU=1 ./aistack-*.AppImage
 ```
 
 </details>
