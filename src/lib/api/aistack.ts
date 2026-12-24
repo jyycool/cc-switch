@@ -22,6 +22,8 @@ export interface AiStackSession {
   issuer: string;
   /** 内置了平台地址和 client_id，可以发起登录 */
   configured: boolean;
+  /** 最近一次登录失败的原因；登录成功或重新登录后清空 */
+  loginError?: string | null;
 }
 
 export interface AiStackBalance {

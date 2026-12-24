@@ -7,6 +7,7 @@ import {
   useAiStackLogin,
   useAiStackLogout,
   useAiStackSession,
+  useAiStackSessionBridge,
 } from "@/lib/query/aistack";
 import { aistackApi, type AiStackUser } from "@/lib/api/aistack";
 import {
@@ -62,6 +63,7 @@ export function AiStackAccountCard({
   activeApp: AppId;
 }) {
   const { t } = useTranslation();
+  useAiStackSessionBridge();
   const { data: session } = useAiStackSession();
   const loggedIn = Boolean(session?.loggedIn && session.user);
   const { data: balance, isError: balanceFailed } = useAiStackBalance(loggedIn);
@@ -102,6 +104,14 @@ export function AiStackAccountCard({
             ? t("aistack.notConfiguredHint")
             : t("aistack.loginHint")}
         </p>
+        {session?.loginError && !login.isPending && (
+          <p
+            role="alert"
+            className="mt-1.5 whitespace-normal break-words text-caption text-danger-text"
+          >
+            {session.loginError}
+          </p>
+        )}
         <div className="mt-2 flex gap-1.5">
           <button
             type="button"

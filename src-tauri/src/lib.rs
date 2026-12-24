@@ -335,9 +335,7 @@ fn handle_deeplink_url(
 
     // AI-Stack 登录回调：交给等待中的登录，不走导入
     if crate::services::aistack::is_login_callback(url_str) {
-        if !crate::services::aistack::deliver_callback(url_str) {
-            log::warn!("✗ 没有与这条登录回调对应的登录，已忽略");
-        }
+        crate::services::aistack::deliver_callback(app, url_str);
         if focus_main_window {
             if let Some(window) = app.get_webview_window("main") {
                 tray::reveal_main_window(&window, "login-callback");

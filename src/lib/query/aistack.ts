@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { aistackApi, type AiStackConfig } from "@/lib/api/aistack";
 import type { AppId } from "@/lib/api/types";
+import { useTauriEvent } from "@/hooks/useTauriEvent";
 import { toast } from "@/lib/toast";
 import { refreshAdditiveLiveState } from "./additiveLiveState";
 
@@ -13,6 +14,14 @@ export const aistackKeys = {
 
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
+
+/** 登录可能在后台完成（窗口重建过、软件重启过），以后端通知为准刷新账号和余额 */
+export function useAiStackSessionBridge() {
+  const queryClient = useQueryClient();
+  useTauriEvent("aistack-session-changed", () =>
+    queryClient.invalidateQueries({ queryKey: ["aistack"] }),
+  );
+}
 
 export function useAiStackSession() {
   return useQuery({

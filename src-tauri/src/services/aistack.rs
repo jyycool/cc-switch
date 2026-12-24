@@ -2,12 +2,14 @@
 //!
 //! - 用系统浏览器打开授权页，平台登录后跳到 `aiswitch://callback?code=…&state=…`，系统把这个
 //!   链接交给本应用（`lib.rs` 的 `handle_deeplink_url`），再由 `deliver_callback` 交给等待中的登录。
+//!   等待中的登录同时存一份到 `aistack_login.json`：软件中途重启过，回调回来也能接着登录。
 //! - 登录成功后用 access_token 取「该用户 × 本应用」的专用 API Key（`api_key` scope），
 //!   「一键配置 AI-Stack」用它在各应用里加一张卡；余额用这把 Key 查询。
 //! - 令牌和 Key 只写进 `~/.cc-switch/aistack_auth.json`（Unix 下 0600），不进数据库、不写日志。
 //! - 平台地址和 client_id 只认 `aistack_platform.rs` 里的 `ISSUER`、`CLIENT_ID`，不能在软件里改，配置文件里写了也不生效。
 //! - 充值页地址放在 `~/.cc-switch/aistack.json`，设置页可改。
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -16,6 +18,7 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use tauri::Emitter;
 use tokio::sync::oneshot;
 
 use crate::config::{get_app_config_dir, write_json_file, write_json_file_private};
@@ -134,6 +137,8 @@ pub struct AiStackSession {
     pub user: Option<AiStackUser>,
     pub issuer: String,
     pub configured: bool,
+    /// 最近一次登录失败的原因；登录成功或重新登录后清空
+    pub login_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -158,11 +163,44 @@ static REFRESH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 /// 正在等回调的登录。同一时间只留一个：取走或换掉它，等待的一方就收到「已取消」。
 static PENDING_LOGIN: Mutex<Option<PendingLogin>> = Mutex::new(None);
 
+/// 会话变了（登录成功或失败）：前端收到后重新读 `aistack_get_session`
+const SESSION_EVENT: &str = "aistack-session-changed";
+static LOGIN_ERROR: Mutex<Option<String>> = Mutex::new(None);
+/// 正在用授权码换令牌的登录数
+static EXCHANGING: AtomicUsize = AtomicUsize::new(0);
+
 type CallbackParams = Vec<(String, String)>;
 
 struct PendingLogin {
     state: String,
     callback: oneshot::Sender<CallbackParams>,
+}
+
+/// 等回调的登录在磁盘上的副本
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct SavedLogin {
+    state: String,
+    verifier: String,
+    /// Unix 秒
+    started_at: i64,
+}
+
+fn login_path() -> std::path::PathBuf {
+    get_app_config_dir().join("aistack_login.json")
+}
+
+fn load_saved_login() -> Option<SavedLogin> {
+    serde_json::from_slice(&std::fs::read(login_path()).ok()?).ok()
+}
+
+fn clear_saved_login() {
+    let _ = std::fs::remove_file(login_path());
+}
+
+fn notify_session_changed(app: &tauri::AppHandle) {
+    if let Err(error) = app.emit(SESSION_EVENT, ()) {
+        log::warn!("通知 AI-Stack 会话变化失败: {error}");
+    }
 }
 
 pub fn load_config() -> AiStackConfig {
@@ -205,6 +243,7 @@ pub fn session() -> AiStackSession {
         user: auth.map(|auth| auth.user),
         issuer: config.issuer().to_string(),
         configured: config.validate().is_ok(),
+        login_error: LOGIN_ERROR.lock_recover().clone(),
     }
 }
 
@@ -355,32 +394,96 @@ pub fn is_login_callback(url: &str) -> bool {
         .is_some_and(|base| base.trim_end_matches('/') == REDIRECT_URI)
 }
 
-/// 把系统送来的回调交给等待中的登录。state 对不上的直接丢弃、登录继续等：
+#[derive(Debug)]
+enum CallbackOutcome {
+    /// 交给了等待中的登录
+    Delivered,
+    /// 软件重启过，没有登录在等，但磁盘上有这次登录：接着完成它
+    Resume(CallbackParams, SavedLogin),
+    /// 有登录在等，但这条回调不是它的
+    Ignored,
+    /// 没有任何登录与它对应
+    Unknown,
+}
+
+/// 给系统送来的回调找到对应的登录。state 对不上的不影响正在等的登录：
 /// 任何网页都能打开这个链接，不能让它打断或顶替正在进行的登录。
-pub fn deliver_callback(url: &str) -> bool {
-    let Ok(url) = url::Url::parse(url) else {
-        return false;
-    };
-    let params: CallbackParams = url
-        .query_pairs()
-        .map(|(k, v)| (k.into_owned(), v.into_owned()))
-        .collect();
+fn match_callback(url: &str) -> CallbackOutcome {
+    let params: CallbackParams = url::Url::parse(url)
+        .map(|url| {
+            url.query_pairs()
+                .map(|(k, v)| (k.into_owned(), v.into_owned()))
+                .collect()
+        })
+        .unwrap_or_default();
+    let state = param(&params, "state").map(str::to_string);
     let mut pending = PENDING_LOGIN.lock_recover();
-    if pending.is_none() || param(&params, "state") != pending.as_ref().map(|p| p.state.as_str()) {
-        return false;
+    if let Some(login) = pending.take() {
+        if state.as_deref() != Some(login.state.as_str()) {
+            *pending = Some(login);
+            return CallbackOutcome::Ignored;
+        }
+        clear_saved_login();
+        return match login.callback.send(params) {
+            Ok(()) => CallbackOutcome::Delivered,
+            Err(_) => CallbackOutcome::Unknown,
+        };
     }
-    pending
-        .take()
-        .is_some_and(|login| login.callback.send(params).is_ok())
+    match load_saved_login() {
+        Some(saved)
+            if state.as_deref() == Some(saved.state.as_str())
+                && now_secs() - saved.started_at < LOGIN_TIMEOUT.as_secs() as i64 =>
+        {
+            clear_saved_login();
+            CallbackOutcome::Resume(params, saved)
+        }
+        _ => CallbackOutcome::Unknown,
+    }
+}
+
+/// 处理系统送来的登录回调
+pub fn deliver_callback(app: &tauri::AppHandle, url: &str) {
+    match match_callback(url) {
+        CallbackOutcome::Delivered => log::info!("AI-Stack 登录回调已收到"),
+        CallbackOutcome::Ignored => log::warn!("AI-Stack 登录回调与正在等待的登录不符，已忽略"),
+        CallbackOutcome::Resume(params, saved) => {
+            log::info!("AI-Stack 登录回调已收到，继续重启前的登录");
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let _ = complete_login(&load_config(), &params, &saved.verifier).await;
+                notify_session_changed(&app);
+            });
+        }
+        CallbackOutcome::Unknown => {
+            log::warn!("没有与这条 AI-Stack 登录回调对应的登录");
+            // 登录页的「重新打开」会把用过的回调再送一次，正在登录或已有结果时不用理会
+            if EXCHANGING.load(Ordering::SeqCst) == 0 && !session().logged_in {
+                LOGIN_ERROR
+                    .lock_recover()
+                    .get_or_insert_with(|| "这次登录已失效，请重新点「登录 AI-Stack」".into());
+                notify_session_changed(app);
+            }
+        }
+    }
 }
 
 /// 登记一次新的登录，顶掉上一次
-fn begin_login(state: &str) -> oneshot::Receiver<CallbackParams> {
+fn begin_login(state: &str, verifier: &str) -> oneshot::Receiver<CallbackParams> {
     let (callback, receiver) = oneshot::channel();
-    *PENDING_LOGIN.lock_recover() = Some(PendingLogin {
+    let mut pending = PENDING_LOGIN.lock_recover();
+    let saved = SavedLogin {
+        state: state.to_string(),
+        verifier: verifier.to_string(),
+        started_at: now_secs(),
+    };
+    if let Err(error) = write_json_file_private(&login_path(), &saved) {
+        log::warn!("保存等待中的 AI-Stack 登录失败: {error}");
+    }
+    *pending = Some(PendingLogin {
         state: state.to_string(),
         callback,
     });
+    LOGIN_ERROR.lock_recover().take();
     receiver
 }
 
@@ -389,6 +492,27 @@ fn end_login(state: &str) {
     let mut pending = PENDING_LOGIN.lock_recover();
     if pending.as_ref().is_some_and(|login| login.state == state) {
         *pending = None;
+        clear_saved_login();
+    }
+}
+
+/// 记下失败原因：弹出的提示几秒就没了，用户这时多半还在看浏览器
+fn login_failed(error: AppError) -> AppError {
+    log::warn!("AI-Stack 登录失败: {error}");
+    *LOGIN_ERROR.lock_recover() = Some(error.to_string());
+    error
+}
+
+/// `aiswitch://` 要指向正在运行的这个程序。安装包会登记它，但直接运行 exe、
+/// 或电脑上还有另一份时，浏览器打不开软件或者打开的是另一份。
+#[cfg(windows)]
+fn ensure_scheme_registered(app: &tauri::AppHandle) {
+    use tauri_plugin_deep_link::DeepLinkExt;
+    let deep_link = app.deep_link();
+    if !matches!(deep_link.is_registered(crate::deeplink::SCHEME), Ok(true)) {
+        if let Err(error) = deep_link.register(crate::deeplink::SCHEME) {
+            log::warn!("登记 aiswitch:// 协议失败: {error}");
+        }
     }
 }
 
@@ -399,8 +523,15 @@ fn param<'a>(params: &'a [(String, String)], key: &str) -> Option<&'a str> {
         .map(|(_, v)| v.as_str())
 }
 
-/// 完整登录：开浏览器 → 等回调 → 换令牌 → 读用户信息 → 取专用 API Key → 保存
+/// 完整登录；不论成败都通知所有窗口，发起登录的窗口可能已经重建
 pub async fn login(app: &tauri::AppHandle) -> Result<AiStackSession, AppError> {
+    let result = run_login(app).await;
+    notify_session_changed(app);
+    result
+}
+
+/// 开浏览器 → 等回调 → 换令牌 → 读用户信息 → 取专用 API Key → 保存
+async fn run_login(app: &tauri::AppHandle) -> Result<AiStackSession, AppError> {
     let config = load_config();
     config.validate()?;
 
@@ -421,23 +552,39 @@ pub async fn login(app: &tauri::AppHandle) -> Result<AiStackSession, AppError> {
         .append_pair("code_challenge", &pkce_challenge(&verifier))
         .append_pair("code_challenge_method", "S256");
 
-    let callback = begin_login(&state);
+    #[cfg(windows)]
+    ensure_scheme_registered(app);
+    let callback = begin_login(&state, &verifier);
     if let Err(error) = crate::host_open::open_url(app, authorize.as_str()) {
         end_login(&state);
-        return Err(AppError::Message(error));
+        return Err(login_failed(AppError::Message(error)));
     }
     let params = match tokio::time::timeout(LOGIN_TIMEOUT, callback).await {
         Ok(Ok(params)) => params,
         Ok(Err(_)) => return Err(AppError::Message("已取消登录".into())),
         Err(_) => {
             end_login(&state);
-            return Err(AppError::Message("登录超时，请重新登录".into()));
+            return Err(login_failed(AppError::Message(
+                "登录超时：没有收到浏览器的登录结果。请重新登录，浏览器询问时选择打开应用；如果软件是以管理员身份运行的，请改为普通方式打开".into(),
+            )));
         }
     };
-    finish_login(&config, &params, &verifier).await
+    complete_login(&config, &params, &verifier).await
 }
 
-/// `params` 的 state 已在 `deliver_callback` 里核对过
+/// 收到回调之后的部分，失败时记下原因
+async fn complete_login(
+    config: &AiStackConfig,
+    params: &[(String, String)],
+    verifier: &str,
+) -> Result<AiStackSession, AppError> {
+    EXCHANGING.fetch_add(1, Ordering::SeqCst);
+    let result = finish_login(config, params, verifier).await;
+    EXCHANGING.fetch_sub(1, Ordering::SeqCst);
+    result.map_err(login_failed)
+}
+
+/// `params` 的 state 已在 `match_callback` 里核对过
 async fn finish_login(
     config: &AiStackConfig,
     params: &[(String, String)],
@@ -484,11 +631,16 @@ async fn finish_login(
         let _guard = AUTH_LOCK.lock_recover();
         save_auth(&auth)?;
     }
+    LOGIN_ERROR.lock_recover().take();
+    log::info!("AI-Stack 登录成功");
     Ok(session())
 }
 
 pub fn cancel_login() {
-    PENDING_LOGIN.lock_recover().take();
+    let mut pending = PENDING_LOGIN.lock_recover();
+    if pending.take().is_some() {
+        clear_saved_login();
+    }
 }
 
 fn not_logged_in() -> AppError {
@@ -836,38 +988,134 @@ mod tests {
     #[tokio::test]
     #[serial_test::serial]
     async fn callback_reaches_the_waiting_login_only_with_its_state() {
-        let mut waiting = begin_login("expected");
-        assert!(!deliver_callback("aiswitch://callback?code=evil"));
-        assert!(!deliver_callback(
-            "aiswitch://callback?code=evil&state=other"
-        ));
+        let _home = crate::test_support::TestHome::new();
+        let mut waiting = begin_login("expected", "v");
+        for url in [
+            "aiswitch://callback?code=evil",
+            "aiswitch://callback?code=evil&state=other",
+        ] {
+            assert!(matches!(match_callback(url), CallbackOutcome::Ignored));
+        }
         assert!(waiting.try_recv().is_err());
         // 伪造的回调没有打断登录，真正的回调仍然能到
-        assert!(deliver_callback(
-            "aiswitch://callback?code=abc&state=expected"
-        ));
+        let url = "aiswitch://callback/?code=abc&state=expected";
+        assert!(matches!(match_callback(url), CallbackOutcome::Delivered));
         let params = waiting.await.unwrap();
         assert_eq!(param(&params, "code"), Some("abc"));
-        // 同一条回调只用一次；没有登录在等时也不理会
-        assert!(!deliver_callback(
-            "aiswitch://callback?code=abc&state=expected"
+        // 同一条回调只用一次
+        assert!(matches!(match_callback(url), CallbackOutcome::Unknown));
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn callback_resumes_a_login_after_a_restart() {
+        let _home = crate::test_support::TestHome::new();
+        let url = "aiswitch://callback?code=abc&state=s1";
+        let _waiting = begin_login("s1", "verifier-1");
+        // 软件重启：内存里的等待没了，磁盘上的还在
+        PENDING_LOGIN.lock_recover().take();
+        assert!(matches!(
+            match_callback("aiswitch://callback?code=abc&state=other"),
+            CallbackOutcome::Unknown
         ));
-        assert!(!deliver_callback("aiswitch://callback?code=abc"));
+        let CallbackOutcome::Resume(params, saved) = match_callback(url) else {
+            panic!("login should resume");
+        };
+        assert_eq!(param(&params, "code"), Some("abc"));
+        assert_eq!(saved.verifier, "verifier-1");
+        assert!(matches!(match_callback(url), CallbackOutcome::Unknown));
+
+        // 过期的不再接着登录
+        let mut expired = saved;
+        expired.started_at -= LOGIN_TIMEOUT.as_secs() as i64;
+        write_json_file_private(&login_path(), &expired).unwrap();
+        assert!(matches!(match_callback(url), CallbackOutcome::Unknown));
     }
 
     #[tokio::test]
     #[serial_test::serial]
     async fn a_new_login_or_cancel_ends_the_waiting_one() {
-        let first = begin_login("one");
-        let second = begin_login("two");
+        let _home = crate::test_support::TestHome::new();
+        let first = begin_login("one", "v");
+        let second = begin_login("two", "v");
         assert!(first.await.is_err());
         end_login("one");
-        assert!(deliver_callback("aiswitch://callback?code=abc&state=two"));
+        assert!(matches!(
+            match_callback("aiswitch://callback?code=abc&state=two"),
+            CallbackOutcome::Delivered
+        ));
         assert!(second.await.is_ok());
 
-        let third = begin_login("three");
+        let third = begin_login("three", "v");
         cancel_login();
         assert!(third.await.is_err());
+        assert!(!login_path().exists());
+    }
+
+    /// 本机假平台，按接入文档的响应走完换令牌、读用户信息、取 Key
+    async fn platform(token_status: u16) -> AiStackConfig {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = AiStackConfig {
+            issuer: format!("http://{}", listener.local_addr().unwrap()),
+            client_id: "aic_123".into(),
+            recharge_url: String::new(),
+        };
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut buf = vec![0u8; 8192];
+                let n = stream.read(&mut buf).await.unwrap_or(0);
+                let head = String::from_utf8_lossy(&buf[..n]).to_string();
+                let (status, body) = if head.starts_with("POST /oauth2/token") {
+                    match token_status {
+                        200 => (
+                            200,
+                            r#"{"access_token":"aio_at_x","token_type":"Bearer","expires_in":3600,"refresh_token":"aio_rt_x","scope":"openid","id_token":"x"}"#,
+                        ),
+                        other => (
+                            other,
+                            r#"{"error":"invalid_client","error_description":"client authentication failed"}"#,
+                        ),
+                    }
+                } else if head.starts_with("GET /oauth2/userinfo") {
+                    (
+                        200,
+                        r#"{"sub":"1024","preferred_username":"alice@org-1","name":"Alice","updated_at":1792593072,"email_verified":false,"tenant_id":"88","tenant_name":"Acme Inc.","role":"admin"}"#,
+                    )
+                } else {
+                    (200, r#"{"id":42,"key":"sk-9f"}"#)
+                };
+                let _ = stream
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {status} X\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .await;
+            }
+        });
+        config
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn login_saves_the_user_and_keeps_the_failure_reason() {
+        let _home = crate::test_support::TestHome::new();
+        let params = vec![("code".to_string(), "abc".to_string())];
+
+        let config = platform(401).await;
+        assert!(complete_login(&config, &params, "v").await.is_err());
+        assert!(session().login_error.unwrap().contains("invalid_client"));
+        assert!(load_auth(&config).is_none());
+
+        let config = platform(200).await;
+        complete_login(&config, &params, "v").await.unwrap();
+        assert!(session().login_error.is_none());
+        let auth = load_auth(&config).unwrap();
+        assert_eq!(auth.user.preferred_username.as_deref(), Some("alice@org-1"));
+        assert_eq!(auth.user.tenant_name.as_deref(), Some("Acme Inc."));
+        assert_eq!(auth.api_key.as_deref(), Some("sk-9f"));
     }
 
     #[test]
