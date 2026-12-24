@@ -997,7 +997,12 @@ pub(crate) fn has_uninitialized_profiles() -> Result<bool, AppError> {
         .any(|path| !initialized.contains(&profile_name(path))))
 }
 
-fn profile_receipt_path() -> PathBuf {
+pub(crate) fn profile_receipt_path() -> PathBuf {
+    data_dir().join(".ai-stack-profile-sync.json")
+}
+
+/// 改名前的文件名，由 `legacy_data` 复制成新的。
+pub(crate) fn legacy_profile_receipt_path() -> PathBuf {
     data_dir().join(".cc-switch-profile-sync.json")
 }
 
@@ -1621,7 +1626,7 @@ fn mcp_edit(text: &str, id: &str, spec: Option<&Value>) -> Result<String, AppErr
             .as_ref()
             .and_then(|entry| entry["id"].as_str())
             .map(str::to_owned)
-            .unwrap_or_else(|| format!("cc-switch-mcp-{id}"));
+            .unwrap_or_else(|| format!("ai-stack-mcp-{id}"));
         if existing.is_some()
             && existing
                 .as_ref()
@@ -1894,7 +1899,7 @@ mod tests {
         // create a plugin absent from the bundle's existing entry list.
         let plugins = entries[0]["insert"].as_sequence().unwrap();
         assert_eq!(plugins.len(), 1);
-        assert_eq!(plugins[0]["id"], "cc-switch-mcp-test");
+        assert_eq!(plugins[0]["id"], "ai-stack-mcp-test");
         assert_eq!(plugins[0]["name"], "@deepseek-ai/dsh-mcp-client");
         assert_eq!(plugins[0]["config"]["serverName"], "test");
         assert_eq!(plugins[0]["config"]["transport"], "streamable-http");
@@ -2177,7 +2182,7 @@ mod tests {
             assert_eq!(read_text(&path).unwrap(), group);
         }
         // A tagged top-level entry can't be edited, but removing it rewrites nothing else.
-        let own = "- id: cc-switch-mcp-github\n  name: '@deepseek-ai/dsh-mcp-client'\n  config: {serverName: github, transport: stdio, command: node, env: {TOKEN: !!js process.env.TOKEN}}\n";
+        let own = "- id: ai-stack-mcp-github\n  name: '@deepseek-ai/dsh-mcp-client'\n  config: {serverName: github, transport: stdio, command: node, env: {TOKEN: !!js process.env.TOKEN}}\n";
         fs::write(&path, own).unwrap();
         assert!(sync_mcp_file_and_commit(&path, "github", Some(&spec), || Ok(())).is_err());
         assert_eq!(read_text(&path).unwrap(), own);
@@ -2189,7 +2194,7 @@ mod tests {
     fn mcp_rejects_plugin_id_collisions_and_rolls_back_failed_commit() {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("cordis.patch.yml");
-        let original = "- id: cc-switch-mcp-test\n  name: unrelated-plugin\n";
+        let original = "- id: ai-stack-mcp-test\n  name: unrelated-plugin\n";
         fs::write(&path, original).unwrap();
         assert!(
             sync_mcp_file_and_commit(&path, "test", Some(&json!({"command":"node"})), || Ok(()))
@@ -2697,7 +2702,7 @@ mod tests {
         let _home = DshHome::new();
         let providers = IndexMap::from([("gateway".into(), editor_config())]);
         let servers = IndexMap::from([("fetch".into(), json!({"command":"node"}))]);
-        let receipt = data_dir().join(".cc-switch-profile-sync.json");
+        let receipt = data_dir().join(".ai-stack-profile-sync.json");
         let result = initialize_profiles_and_commit(&providers, &servers, || {
             Err::<(), _>(AppError::Database("injected".into()))
         });
@@ -2736,7 +2741,7 @@ mod tests {
         .unwrap();
         let providers = IndexMap::from([("gateway".into(), editor_config())]);
         initialize_profiles(&providers, &IndexMap::new()).unwrap();
-        assert!(data_dir().join(".cc-switch-profile-sync.json").exists());
+        assert!(data_dir().join(".ai-stack-profile-sync.json").exists());
         for name in ["web", "desktop"] {
             assert!(get_providers_from(&profile_path(name), &credentials_path())
                 .unwrap()

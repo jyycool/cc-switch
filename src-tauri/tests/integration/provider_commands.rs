@@ -1,7 +1,7 @@
 use serde_json::json;
 use std::path::{Path, PathBuf};
 
-use cc_switch_lib::{
+use ai_stack_lib::{
     get_codex_auth_path, get_codex_config_path, import_default_config_test_hook, read_json_file,
     switch_provider_test_hook, write_codex_live_atomic, AppError, AppType, McpApps, McpServer,
     MultiAppConfig, Provider, ProviderService,
@@ -14,7 +14,7 @@ use crate::support::{
 use std::collections::HashMap;
 
 fn settings_path(home: &Path) -> PathBuf {
-    home.join(".cc-switch").join("settings.json")
+    home.join(".ai-stack").join("settings.json")
 }
 
 #[test]
@@ -40,10 +40,10 @@ fn agy_missing_native_config_is_not_imported_or_created_by_full_sync() {
         .get_all_providers(&AppType::Agy)
         .unwrap()
         .is_empty());
-    assert!(cc_switch_lib::mode::current::provider_for(
+    assert!(ai_stack_lib::mode::current::provider_for(
         &state.db,
         &AppType::Agy,
-        cc_switch_lib::mode::current::Purpose::Direct
+        ai_stack_lib::mode::current::Purpose::Direct
     )
     .unwrap()
     .is_none());
@@ -107,7 +107,7 @@ fn agy_route_mode_writes_the_proxy_contract_and_restores_direct() {
             .update_global_proxy_config(proxy_config)
             .await
             .unwrap();
-        cc_switch_lib::mode::controller::enter(&state, &AppType::Agy, false)
+        ai_stack_lib::mode::controller::enter(&state, &AppType::Agy, false)
             .await
             .expect("enter Antigravity routing mode");
         state.proxy_service.get_status().await.unwrap().port
@@ -168,7 +168,7 @@ fn agy_route_mode_writes_the_proxy_contract_and_restores_direct() {
     ProviderService::update(&state, AppType::Agy, None, renamed).unwrap();
     assert_eq!(std::fs::read(&config_path).unwrap(), contract_bytes);
 
-    rt.block_on(cc_switch_lib::mode::controller::exit(&state, &AppType::Agy))
+    rt.block_on(ai_stack_lib::mode::controller::exit(&state, &AppType::Agy))
         .expect("leave Antigravity routing mode");
     let restored = read();
     assert_eq!(restored["plugins"], json!({"keep": true}));
@@ -183,7 +183,7 @@ fn agy_route_mode_writes_the_proxy_contract_and_restores_direct() {
 /// 留在名单里但不再发布。
 #[test]
 fn agy_stack_mode_publishes_members_that_speak_the_default_protocol() {
-    use cc_switch_lib::mode::{controller, stack};
+    use ai_stack_lib::mode::{controller, stack};
     let _guard = test_mutex().lock().unwrap_or_else(|e| e.into_inner());
     reset_test_fs();
     let home = ensure_test_home();
@@ -313,7 +313,7 @@ fn agy_stack_mode_publishes_members_that_speak_the_default_protocol() {
 /// 默认那家没列模型、上游回 gzip 时，`/agy/v1beta/models` 仍给出它的模型和成员的模型（#10238）。
 #[test]
 fn agy_stack_lists_members_next_to_a_gzipped_upstream_list() {
-    use cc_switch_lib::mode::controller;
+    use ai_stack_lib::mode::controller;
     use std::io::Write;
     let _guard = test_mutex().lock().unwrap_or_else(|e| e.into_inner());
     reset_test_fs();
@@ -430,10 +430,10 @@ fn agy_import_skips_empty_settings_but_keeps_model_configs() {
             );
             assert_eq!(provider.category.as_deref(), Some("official"));
         } else {
-            assert!(cc_switch_lib::mode::current::provider_for(
+            assert!(ai_stack_lib::mode::current::provider_for(
                 &state.db,
                 &AppType::Agy,
-                cc_switch_lib::mode::current::Purpose::Direct
+                ai_stack_lib::mode::current::Purpose::Direct
             )
             .unwrap()
             .is_none());
@@ -980,7 +980,7 @@ fn switch_provider_updates_claude_live_and_state() {
     reset_test_fs();
     let _home = ensure_test_home();
 
-    let settings_path = cc_switch_lib::get_claude_settings_path();
+    let settings_path = ai_stack_lib::get_claude_settings_path();
     if let Some(parent) = settings_path.parent() {
         std::fs::create_dir_all(parent).expect("create claude settings dir");
     }
@@ -1090,11 +1090,11 @@ fn switch_provider_updates_claude_live_and_state() {
     // 验证数据已持久化到数据库
     let home_dir = std::env::var("HOME").expect("HOME should be set by ensure_test_home");
     let db_path = std::path::Path::new(&home_dir)
-        .join(".cc-switch")
-        .join("cc-switch.db");
+        .join(".ai-stack")
+        .join("ai-stack.db");
     assert!(
         db_path.exists(),
-        "switching provider should persist to cc-switch.db"
+        "switching provider should persist to ai-stack.db"
     );
 
     // 验证当前供应商已更新

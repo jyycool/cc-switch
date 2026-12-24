@@ -2,8 +2,8 @@
 Type=Application
 Name=AI-Stack
 Comment=All-in-One Assistant for Claude Code, Codex & Gemini CLI
-Exec=cc-switch
-Icon=com.ccswitch.desktop
+Exec=ai-stack
+Icon=com.aistack.desktop
 Terminal=false
 Categories=Utility;Development;
 StartupNotify=true

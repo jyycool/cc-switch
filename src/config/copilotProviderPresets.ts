@@ -68,7 +68,7 @@ function copilotProtocol(
   }
 }
 
-/** 预设的默认卡片 id：Pi 预设键去掉 `cc-switch-` 前缀（`/model` 里显示成 `deep-seek/<模型>`）。 */
+/** 预设的默认卡片 id：Pi 预设键去掉 `ai-stack-` 前缀（`/model` 里显示成 `deep-seek/<模型>`）。 */
 export function copilotPresetProviderId(providerKey: string): string {
   return normalizeCopilotProviderId(withoutPiKeyPrefix(providerKey));
 }

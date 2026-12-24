@@ -33,7 +33,7 @@ describe("copilotProviderPresets", () => {
         expect(model).not.toHaveProperty("provider");
       }
       expect(isValidCopilotProviderId(preset.providerKey)).toBe(true);
-      expect(preset.providerKey).not.toMatch(/^cc-switch-/);
+      expect(preset.providerKey).not.toMatch(/^ai-stack-/);
       ids.add(preset.providerKey);
     }
     expect(ids.size).toBe(copilotProviderPresets.length);
@@ -59,7 +59,7 @@ describe("copilotProviderPresets", () => {
           model.maxContextWindowTokens,
         );
     }
-    expect(copilotPresetProviderId("cc-switch-deep-seek")).toBe("deep-seek");
+    expect(copilotPresetProviderId("ai-stack-deep-seek")).toBe("deep-seek");
   });
 
   it("local presets get a placeholder key for servers without auth", () => {

@@ -37,7 +37,7 @@ const commandStep = workflow.jobs.backend.steps.find((s) => s.id === "scope")!;
 // Exercise the workflow's scripts and the same matcher as dorny/paths-filter.
 // No copied scope implementation: these cases also cover job/step gate wiring.
 function executeStep(step: Step, env: Record<string, string>, prefix = "") {
-  const dir = mkdtempSync(path.join(tmpdir(), "cc-switch-ci-scope-"));
+  const dir = mkdtempSync(path.join(tmpdir(), "ai-stack-ci-scope-"));
   const output = path.join(dir, "outputs");
   try {
     execFileSync("bash", ["-e", "-c", `${prefix}\n${step.run}`], {

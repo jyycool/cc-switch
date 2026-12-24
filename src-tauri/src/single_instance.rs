@@ -14,11 +14,11 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 };
 
 /// 插件的锁名：`{identifier}-sim`
-const PLUGIN_MUTEX: &str = "com.ccswitch.desktop-sim";
+const PLUGIN_MUTEX: &str = "com.aistack.desktop-sim";
 /// 插件的接收窗口：类名 `{identifier}-sic`，标题 `{identifier}-siw`
-const RECEIVER_CLASS: &str = "com.ccswitch.desktop-sic";
-const RECEIVER_TITLE: &str = "com.ccswitch.desktop-siw";
-const STARTUP_MUTEX: &str = "com.ccswitch.desktop-startup";
+const RECEIVER_CLASS: &str = "com.aistack.desktop-sic";
+const RECEIVER_TITLE: &str = "com.aistack.desktop-siw";
+const STARTUP_MUTEX: &str = "com.aistack.desktop-startup";
 const STARTUP_TIMEOUT_MS: u32 = 10_000;
 
 fn wide(text: &str) -> Vec<u16> {
@@ -107,8 +107,8 @@ pub fn finish(turn: Option<StartupTurn>) {
     drop(turn);
     if !owns_receiver_window() {
         show_message(
-            "AI-Stack 已经在运行，但没有响应。请在任务管理器里结束 cc-switch.exe，再重新打开。\n\n\
-             AI-Stack is already running but not responding. End cc-switch.exe in Task Manager, \
+            "AI-Stack 已经在运行，但没有响应。请在任务管理器里结束 ai-stack.exe，再重新打开。\n\n\
+             AI-Stack is already running but not responding. End ai-stack.exe in Task Manager, \
              then open it again.",
         );
         std::process::exit(0);

@@ -2729,28 +2729,28 @@ fn codex_proxy_error_json(
 
 fn codex_proxy_error_code(error: &ProxyError) -> &'static str {
     match error {
-        ProxyError::CodexQuotaProtection(_) => "cc_switch_codex_quota_protection",
-        ProxyError::CodexOfficialLoginPaused => "cc_switch_codex_official_login_paused",
-        ProxyError::ForwardFailed(_) => "cc_switch_forward_failed",
-        ProxyError::Timeout(_) => "cc_switch_timeout",
-        ProxyError::NoAvailableProvider => "cc_switch_no_available_provider",
-        ProxyError::AllProvidersCircuitOpen => "cc_switch_all_providers_circuit_open",
-        ProxyError::NoProvidersConfigured => "cc_switch_no_providers_configured",
-        ProxyError::MaxRetriesExceeded => "cc_switch_max_retries_exceeded",
-        ProxyError::ConfigError(_) => "cc_switch_config_error",
-        ProxyError::TransformError(_) => "cc_switch_transform_error",
-        ProxyError::InvalidRequest(_) => "cc_switch_invalid_request",
-        ProxyError::AuthError(_) => "cc_switch_auth_error",
-        ProxyError::UpstreamError { .. } => "cc_switch_upstream_error",
-        ProxyError::DatabaseError(_) => "cc_switch_database_error",
-        ProxyError::Internal(_) => "cc_switch_internal_error",
+        ProxyError::CodexQuotaProtection(_) => "ai_stack_codex_quota_protection",
+        ProxyError::CodexOfficialLoginPaused => "ai_stack_codex_official_login_paused",
+        ProxyError::ForwardFailed(_) => "ai_stack_forward_failed",
+        ProxyError::Timeout(_) => "ai_stack_timeout",
+        ProxyError::NoAvailableProvider => "ai_stack_no_available_provider",
+        ProxyError::AllProvidersCircuitOpen => "ai_stack_all_providers_circuit_open",
+        ProxyError::NoProvidersConfigured => "ai_stack_no_providers_configured",
+        ProxyError::MaxRetriesExceeded => "ai_stack_max_retries_exceeded",
+        ProxyError::ConfigError(_) => "ai_stack_config_error",
+        ProxyError::TransformError(_) => "ai_stack_transform_error",
+        ProxyError::InvalidRequest(_) => "ai_stack_invalid_request",
+        ProxyError::AuthError(_) => "ai_stack_auth_error",
+        ProxyError::UpstreamError { .. } => "ai_stack_upstream_error",
+        ProxyError::DatabaseError(_) => "ai_stack_database_error",
+        ProxyError::Internal(_) => "ai_stack_internal_error",
         ProxyError::AlreadyRunning
         | ProxyError::NotRunning
         | ProxyError::BindFailed(_)
         | ProxyError::StopTimeout
         | ProxyError::StopFailed(_)
         | ProxyError::RequestBodyTooLarge(_)
-        | ProxyError::ResponseBodyTooLarge(_) => "cc_switch_proxy_error",
+        | ProxyError::ResponseBodyTooLarge(_) => "ai_stack_proxy_error",
     }
 }
 
@@ -5262,7 +5262,7 @@ data: {\"type\":\"response.output_item.done\",\"item\":{\"type\":\"message\"}}\n
         assert!(message.contains("deepseek-chat"));
         assert!(message.contains("/responses"));
         assert!(message.contains("dns lookup failed"));
-        assert_eq!(body["error"]["code"], "cc_switch_forward_failed");
+        assert_eq!(body["error"]["code"], "ai_stack_forward_failed");
         assert_eq!(body["error"]["provider"], "DeepSeek");
         assert_eq!(body["error"]["model"], "deepseek-chat");
     }

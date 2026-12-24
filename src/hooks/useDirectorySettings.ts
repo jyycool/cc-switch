@@ -105,7 +105,7 @@ function loadInitialDirectorySnapshot(): Promise<DirectoryLoadSnapshot> {
 const computeDefaultAppConfigDir = async (): Promise<string | undefined> => {
   try {
     const home = await getHomeDir();
-    return joinHomePath(home, ".cc-switch");
+    return joinHomePath(home, ".ai-stack");
   } catch (error) {
     console.error(
       "[useDirectorySettings] Failed to resolve default app config dir",
@@ -228,7 +228,7 @@ export function useDirectorySettings({
         const defaults = emptyDirectories();
         const resolved = emptyDirectories();
         defaults.appConfig =
-          home !== undefined ? joinHomePath(home, ".cc-switch") : "";
+          home !== undefined ? joinHomePath(home, ".ai-stack") : "";
         resolved.appConfig = normalizedOverride ?? defaults.appConfig;
         DIRECTORY_APPS.forEach(({ app }, i) => {
           defaults[app] =

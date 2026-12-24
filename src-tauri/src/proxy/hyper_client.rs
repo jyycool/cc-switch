@@ -1126,7 +1126,11 @@ mod tests {
         const LIMIT: usize = 64 * 1024;
         let (port, written) = spawn_fixed_body_server(BODY_LEN).await;
 
-        let response = reqwest::Client::new()
+        let response = reqwest::Client::builder()
+            // 别的测试会临时改代理环境变量
+            .no_proxy()
+            .build()
+            .unwrap()
             .get(format!("http://127.0.0.1:{port}/"))
             .send()
             .await

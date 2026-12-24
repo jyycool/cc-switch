@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::path::Path;
 
-use cc_switch_lib::{
+use ai_stack_lib::{
     hermes_config, qoder_config::QoderEdition, update_settings, AppSettings, McpServer, McpService,
     WorkBuddyEdition,
 };
@@ -308,7 +308,7 @@ fn discovery_skips_unreadable_managed_ids_without_hiding_new_native_entries() {
     .unwrap();
     state.db.save_mcp_server(&broken).unwrap();
     let conn =
-        rusqlite::Connection::open(ensure_test_home().join(".cc-switch/cc-switch.db")).unwrap();
+        rusqlite::Connection::open(ensure_test_home().join(".ai-stack/ai-stack.db")).unwrap();
     let invalid = r#"{"command":"#;
     conn.execute(
         "UPDATE mcp_servers SET server_config = ?1 WHERE id = 'broken'",

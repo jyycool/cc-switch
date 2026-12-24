@@ -2494,7 +2494,7 @@ fn selected_tool_update_command(
             // Stage a runnable replacement and cache its packages before
             // touching the existing prefix. Reinstall from that cache offline.
             format!(
-                r#"probe=$(mktemp -d {prefix}/lib/node_modules/@openai/.cc-switch-codex-repair.XXXXXXXX) || exit 1
+                r#"probe=$(mktemp -d {prefix}/lib/node_modules/@openai/.ai-stack-codex-repair.XXXXXXXX) || exit 1
 trap 'rm -rf -- "$probe"' EXIT
 mkdir -p -- "$probe/lib/node_modules" &&
 {npm_prefix} install -g --prefix "$probe" --cache "$probe/cache" --engine-strict --include=optional {target}{args} &&
@@ -3965,7 +3965,7 @@ mod tests {
 
             if repair {
                 assert!(
-                    command.contains("/lib/node_modules/@openai/.cc-switch-codex-repair.XXXXXXXX")
+                    command.contains("/lib/node_modules/@openai/.ai-stack-codex-repair.XXXXXXXX")
                 );
                 let probe = command.find(r#""$probe/bin/codex" --version"#).unwrap();
                 let uninstall = command.find("uninstall -g --prefix").unwrap();

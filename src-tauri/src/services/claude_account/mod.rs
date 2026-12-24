@@ -663,6 +663,33 @@ fn delete_keychain_entry(config_dir: &Path) {
 #[cfg(not(target_os = "macos"))]
 fn delete_keychain_entry(_config_dir: &Path) {}
 
+/// 数据目录从 `old` 复制到 `new` 之后，把各账号目录在钥匙串里的登录也复制过去：Claude Code
+/// 按目录的路径给条目起名，换了路径就找不到原来的登录。
+#[cfg(target_os = "macos")]
+pub fn copy_keychain_logins(old: &Path, new: &Path) {
+    use snapshot::store::{platform_store, Slot};
+    let store = platform_store();
+    for root in [layout::accounts_root(new), layout::stash_root(new)] {
+        let Ok(entries) = std::fs::read_dir(&root) else {
+            continue;
+        };
+        for config in entries.flatten().map(|entry| entry.path().join("config")) {
+            let Ok(rest) = config.strip_prefix(new) else {
+                continue;
+            };
+            let from = Slot::Account(old.join(rest));
+            let copied = match store.read(&from) {
+                Ok(Some(secret)) => store.write(&Slot::Account(config.clone()), &secret),
+                Ok(None) => Ok(()),
+                Err(error) => Err(error),
+            };
+            if let Err(error) = copied {
+                log::warn!("[ClaudeAccount] 复制钥匙串里的登录失败: {error}");
+            }
+        }
+    }
+}
+
 /// 在账号目录里跑一次 `claude auth status --json`（只在刚登录完时调用：令牌是新的，
 /// 不会触发刷新）。
 fn auth_status(config_dir: &Path) -> Option<identity::AuthStatus> {

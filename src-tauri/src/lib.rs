@@ -34,6 +34,7 @@ mod init_status;
 mod jsonc_document;
 mod kimi_config;
 mod kimi_session;
+mod legacy_data;
 mod lightweight;
 #[cfg(target_os = "linux")]
 mod linux_fix;
@@ -497,11 +498,17 @@ const STARTUP_PAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Windows 上先排队，免得两个实例同时复制旧数据
+    #[cfg(target_os = "windows")]
+    let startup_turn = single_instance::begin();
+    // 早于一切读写数据目录的代码
+    legacy_data::migrate();
+
     // WebKit caches its process-wide renderer settings before creating the first view.
     #[cfg(target_os = "linux")]
     let rendering = linux_rendering::configure_environment();
 
-    // 设置 panic hook，在应用崩溃时记录日志到 <app_config_dir>/crash.log（默认 ~/.cc-switch/crash.log）
+    // 设置 panic hook，在应用崩溃时记录日志到 <app_config_dir>/crash.log（默认 ~/.ai-stack/crash.log）
     panic_hook::setup_panic_hook();
 
     let mut builder = tauri::Builder::default();
@@ -531,9 +538,6 @@ pub fn run() {
                 .build(),
         );
     }
-
-    #[cfg(target_os = "windows")]
-    let startup_turn = single_instance::begin();
 
     #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     {
@@ -646,9 +650,10 @@ pub fn run() {
             // 预先刷新 Store 覆盖配置，确保后续路径读取正确（日志/数据库等）
             app_store::refresh_app_config_dir_override(app.handle());
             let app_config_dir = crate::config::get_app_config_dir();
+            legacy_data::migrate_custom_dir(&app_config_dir);
             panic_hook::init_app_config_dir(app_config_dir);
 
-            // 初始化日志（输出到 <app_config_dir>/logs/cc-switch.log）
+            // 初始化日志（输出到 <app_config_dir>/logs/ai-stack.log）
             {
                 use tauri_plugin_log::{RotationStrategy, Target, TargetKind, TimezoneStrategy};
 
@@ -673,7 +678,7 @@ pub fn run() {
                             Target::new(TargetKind::Stdout),
                             Target::new(TargetKind::Folder {
                                 path: log_dir,
-                                file_name: Some("cc-switch".into()),
+                                file_name: Some("ai-stack".into()),
                             }),
                         ])
                         // KeepSome(4) 保留 4 个轮转归档，加上当前文件最多约 100 MiB。
@@ -687,6 +692,7 @@ pub fn run() {
                 // 用户配置存在数据库中，数据库尚未打开时使用保守的 Info 级别。
                 log::set_max_level(log::LevelFilter::Info);
                 log::info!("=== AI-Stack v{} started ===", env!("CARGO_PKG_VERSION"));
+                legacy_data::log_notes();
             }
 
             #[cfg(unix)]
@@ -706,7 +712,7 @@ pub fn run() {
 
             // 初始化数据库
             let app_config_dir = crate::config::get_app_config_dir();
-            let db_path = app_config_dir.join("cc-switch.db");
+            let db_path = crate::config::get_database_path();
             let json_path = app_config_dir.join("config.json");
 
             // 检查是否需要从 config.json 迁移到 SQLite
@@ -845,7 +851,7 @@ pub fn run() {
             // 设置 AppHandle 用于代理故障转移时的 UI 更新
             app_state.proxy_service.set_app_handle(app.handle().clone());
 
-            // 补完上次崩溃时写到一半的客户端文件（写前意图在 ~/.cc-switch/live-state.json），
+            // 补完上次崩溃时写到一半的客户端文件（写前意图在 ~/.ai-stack/live-state.json），
             // 要在任何写客户端文件的启动步骤之前。
             crate::mode::operation::recover_on_startup(&app_state.db);
             // 上次退出或崩溃前没来得及删的 Claude 空值墓碑（切换时给开着的会话写的）接着删
@@ -1238,7 +1244,7 @@ pub fn run() {
                 #[cfg(target_os = "linux")]
                 {
                     // Use Tauri's path API to get correct path (includes app identifier)
-                    // tauri-plugin-deep-link writes to: ~/.local/share/com.ccswitch.desktop/applications/cc-switch-handler.desktop
+                    // tauri-plugin-deep-link writes to: ~/.local/share/com.aistack.desktop/applications/ai-stack-handler.desktop
                     // Only register if the .desktop file doesn't handle our scheme yet, to avoid overwriting
                     // user customizations (older versions registered ccswitch:// in the same file)
                     let should_register = app
@@ -1247,7 +1253,7 @@ pub fn run() {
                         .ok()
                         .and_then(|d| {
                             std::fs::read_to_string(
-                                d.join("applications/cc-switch-handler.desktop"),
+                                d.join("applications/ai-stack-handler.desktop"),
                             )
                             .ok()
                         })
@@ -2425,7 +2431,7 @@ fn show_database_init_error_dialog(
             您的数据尚未丢失，应用不会自动删除数据库文件。\n\
             常见原因包括：数据库版本过新、文件损坏、权限不足、磁盘空间不足等。\n\n\
             建议：\n\
-            1) 先备份整个配置目录（包含 cc-switch.db）\n\
+            1) 先备份整个配置目录（包含 ai-stack.db）\n\
             2) 如果提示“数据库版本过新”，请升级到更新版本\n\
             3) 如果刚升级出现异常，可回退旧版本导出/备份后再升级\n\n\
             点击「重试」重新尝试初始化\n\
@@ -2439,7 +2445,7 @@ fn show_database_init_error_dialog(
             Your data is NOT lost - the app will not delete the database automatically.\n\
             Common causes include: newer database version, corrupted file, permission issues, or low disk space.\n\n\
             Suggestions:\n\
-            1) Back up the entire config directory (including cc-switch.db)\n\
+            1) Back up the entire config directory (including ai-stack.db)\n\
             2) If you see “database version is newer”, please upgrade AI-Stack\n\
             3) If this happened right after upgrading, consider rolling back to export/backup then upgrade again\n\n\
             Click 'Retry' to attempt initialization again\n\
@@ -2629,7 +2635,7 @@ fn build_macos_relaunch_command(
     command
         .arg("-c")
         .arg(MACOS_WAIT_THEN_RELAUNCH_SCRIPT)
-        .arg("cc-switch-relaunch")
+        .arg("ai-stack-relaunch")
         .arg(pid.to_string())
         .arg(opener)
         .arg(bundle)
@@ -2855,16 +2861,16 @@ mod tests {
 
         assert_eq!(
             macos_app_bundle_from_binary(Path::new(
-                "/Applications/CC Switch.app/Contents/MacOS/cc-switch"
+                "/Applications/AI-Stack.app/Contents/MacOS/ai-stack"
             )),
-            Some(PathBuf::from("/Applications/CC Switch.app"))
+            Some(PathBuf::from("/Applications/AI-Stack.app"))
         );
         assert_eq!(
-            macos_app_bundle_from_binary(Path::new("/repo/src-tauri/target/debug/cc-switch")),
+            macos_app_bundle_from_binary(Path::new("/repo/src-tauri/target/debug/ai-stack")),
             None
         );
         assert_eq!(
-            macos_app_bundle_from_binary(Path::new("/Users/alice/demo.app/target/debug/cc-switch")),
+            macos_app_bundle_from_binary(Path::new("/Users/alice/demo.app/target/debug/ai-stack")),
             None
         );
     }
@@ -2899,7 +2905,7 @@ mod tests {
         let mut waiter = build_macos_relaunch_command(
             old_pid,
             &opener,
-            Path::new("/Applications/CC Switch.app"),
+            Path::new("/Applications/AI-Stack.app"),
             Path::new("/usr/bin/false"),
             &args,
         )
@@ -2916,7 +2922,7 @@ mod tests {
         assert!(waiter.wait().unwrap().success());
         assert_eq!(
             std::fs::read_to_string(&record).unwrap(),
-            "exited\n-n\n/Applications/CC Switch.app\n--args\n--flag\ntwo words\n"
+            "exited\n-n\n/Applications/AI-Stack.app\n--args\n--flag\ntwo words\n"
         );
     }
 }

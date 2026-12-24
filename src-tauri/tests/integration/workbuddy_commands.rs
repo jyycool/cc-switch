@@ -1,4 +1,4 @@
-use cc_switch_lib::{
+use ai_stack_lib::{
     update_settings, AppSettings, AppType, McpServer, McpService, Prompt, PromptService, Provider,
     ProviderService, WorkBuddyEdition,
 };

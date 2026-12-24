@@ -512,7 +512,7 @@
     },
     "unifyCodexHistory": {
       "title": "Codex 세션 기록 통합",
-      "message": "켜면 공식 구독도 공유된 custom 공급자 ID를 사용하여 공식 세션과 타사 세션이 같은 그룹에 속하게 됩니다. 공식과 타사 사이를 전환하면 양쪽의 이전 세션 모두 전환한 공급자를 사용합니다.\n\n기존 공식 세션도 함께 옮길 수 있습니다. 이 옵션을 선택하면 이후 실행할 때마다 공식 그룹에 남아 있는 세션도 옮깁니다(옮기기 전에 ~/.cc-switch/backups에 자동 백업되며, 기능을 끌 때 복원할 수 있습니다). 옮기지 않은 세션은 이어서 대화할 때 계속 공식 구독을 사용합니다. 옮긴 후 Codex를 다시 시작하세요.\n\n주의: 다른 공급자에서 이전 세션을 이어갈 때 해당 백엔드가 encrypted_content 추론 내용을 복호화하지 못해 실패할 수 있습니다.",
+      "message": "켜면 공식 구독도 공유된 custom 공급자 ID를 사용하여 공식 세션과 타사 세션이 같은 그룹에 속하게 됩니다. 공식과 타사 사이를 전환하면 양쪽의 이전 세션 모두 전환한 공급자를 사용합니다.\n\n기존 공식 세션도 함께 옮길 수 있습니다. 이 옵션을 선택하면 이후 실행할 때마다 공식 그룹에 남아 있는 세션도 옮깁니다(옮기기 전에 ~/.ai-stack/backups에 자동 백업되며, 기능을 끌 때 복원할 수 있습니다). 옮기지 않은 세션은 이어서 대화할 때 계속 공식 구독을 사용합니다. 옮긴 후 Codex를 다시 시작하세요.\n\n주의: 다른 공급자에서 이전 세션을 이어갈 때 해당 백엔드가 encrypted_content 추론 내용을 복호화하지 못해 실패할 수 있습니다.",
       "migrateExisting": "기존 공식 세션 기록도 마이그레이션",
       "confirm": "확인하고 활성화하기"
     },
@@ -915,7 +915,7 @@
       "region": "리전",
       "regionPlaceholder": "예: us-east-1",
       "bucket": "버킷",
-      "bucketPlaceholder": "예: my-cc-switch-bucket",
+      "bucketPlaceholder": "예: my-ai-stack-bucket",
       "accessKeyId": "액세스 키 ID",
       "accessKeyIdPlaceholder": "예: AKIA...",
       "secretAccessKey": "비밀 액세스 키",
@@ -1109,7 +1109,7 @@
     "configDirectoryDescription": "WSL과 같은 환경에서 Claude Code 또는 Codex를 사용하는 경우 설정 디렉터리를 WSL의 설정 디렉터리로 수동으로 지정하여 공급자 데이터를 기본 환경과 일관되게 유지할 수 있습니다.",
     "appConfigDir": "AI-Stack 설정 디렉터리",
     "appConfigDirDescription": "AI-Stack 설정 저장 위치 (클라우드 동기화 폴더를 선택하면 설정을 클라우드로 동기화할 수 있습니다)",
-    "browsePlaceholderApp": "예: C:\\Users\\Administrator\\.cc-switch",
+    "browsePlaceholderApp": "예: C:\\Users\\Administrator\\.ai-stack",
     "claudeConfigDirDescription": "Claude 설정 디렉터리(settings.json)를 변경합니다. 사용자 지정 디렉터리에서는 그 안에 .claude.json(MCP)을 저장합니다. 기본 ~/.claude 디렉터리에서는 Claude Code의 기본 동작대로 별도 경로인 ~/.claude.json을 사용합니다.",
     "codexConfigDirDescription": "Codex 설정 디렉터리를 재정의합니다.",
     "geminiConfigDirDescription": "Gemini 설정 디렉터리(.env)를 재정의합니다.",

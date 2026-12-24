@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 
 use serde_json::{json, Value};
 
-use cc_switch_lib::live::floor::{claude_floor_env, claude_floor_top};
-use cc_switch_lib::{AppState, AppType, Provider, ProviderService};
+use ai_stack_lib::live::floor::{claude_floor_env, claude_floor_top};
+use ai_stack_lib::{AppState, AppType, Provider, ProviderService};
 
 use crate::golden::util::{official, provider, read_home_json, seed_providers, write_home_file};
 use crate::support::{create_test_state, reset_test_fs, test_mutex};
@@ -287,7 +287,7 @@ fn common_config_opt_in_does_not_carry_key_fields_to_the_next_provider() {
         Some(true),
     );
     let mut claude_official = official("claude-official", json!({ "env": {} }));
-    claude_official.meta = Some(cc_switch_lib::ProviderMeta {
+    claude_official.meta = Some(ai_stack_lib::ProviderMeta {
         common_config_enabled: Some(true),
         ..Default::default()
     });

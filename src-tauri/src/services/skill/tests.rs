@@ -2812,7 +2812,7 @@ impl TestHomeGuard {
 
 /// 设置/恢复存储位置都会写 `settings.json`，所以必须借用一个已生效的
 /// `TestHomeGuard`：借用保证它在 HOME 隔离之后创建、在 HOME 恢复之前 drop，
-/// 不会写到真实 `~/.cc-switch/settings.json`（Windows 上该文件被占用时原子替换
+/// 不会写到真实 `~/.ai-stack/settings.json`（Windows 上该文件被占用时原子替换
 /// 会报 os error 32 / 1176）。
 struct StorageLocationGuard<'a> {
     home: &'a TestHomeGuard,
@@ -2835,7 +2835,7 @@ impl Drop for StorageLocationGuard<'_> {
 }
 
 fn assert_settings_write_isolated(home: &TestHomeGuard) {
-    let config_dir = crate::config::get_home_dir().join(".cc-switch");
+    let config_dir = crate::config::get_home_dir().join(".ai-stack");
     assert!(
         config_dir.starts_with(&home.home),
         "settings.json would be written outside the test home: {}",
@@ -3078,7 +3078,7 @@ fn restore_from_backup_rejects_traversal_directory_in_metadata() {
     let _guard = TestHomeGuard::set(temp.path());
 
     // 手工放置一个备份：meta.json 里的 directory 指向 SSOT 之外。
-    // SSOT 位于 {home}/.cc-switch/skills，"../../pwned-restore" 若生效会写到 {home}/pwned-restore。
+    // SSOT 位于 {home}/.ai-stack/skills，"../../pwned-restore" 若生效会写到 {home}/pwned-restore。
     let backup_id = "20260727_120000_evil";
     let backup_dir = SkillService::get_backup_dir()
         .expect("backup dir")
@@ -3223,7 +3223,7 @@ fn migrate_storage_safely_leaves_an_existing_pi_ssot_alias() {
         .expect("migrate away from alias");
     let new_source = temp
         .path()
-        .join(".cc-switch")
+        .join(".ai-stack")
         .join("skills")
         .join("test-skill");
     let pi_skill = temp
@@ -3248,7 +3248,7 @@ fn uninstall_rejects_traversal_directory_from_db_row() {
     let _guard = TestHomeGuard::set(temp.path());
 
     // 模拟同步导入灌进来的脏数据：directory 含路径穿越（save_skill 不校验，
-    // 与 import_sql_string_for_sync 的效果一致）。SSOT = {home}/.cc-switch/skills，
+    // 与 import_sql_string_for_sync 的效果一致）。SSOT = {home}/.ai-stack/skills，
     // "../../victim-uninstall" 解析为 {home}/victim-uninstall。
     let victim = temp.path().join("victim-uninstall");
     fs::create_dir_all(&victim).expect("create victim dir");
@@ -3344,7 +3344,7 @@ fn migrate_storage_retargets_an_equivalent_relative_pi_symlink() {
         .join("test-skill");
     fs::create_dir_all(pi_skill.parent().expect("Pi skills directory"))
         .expect("create Pi skills directory");
-    std::os::unix::fs::symlink(Path::new("../../.cc-switch/skills/test-skill"), &pi_skill)
+    std::os::unix::fs::symlink(Path::new("../../.ai-stack/skills/test-skill"), &pi_skill)
         .expect("create relative Pi symlink");
 
     let result =
@@ -3722,10 +3722,10 @@ async fn update_skill_persists_relocated_source_before_metadata_rename() {
             ("weread-skills", "skills", "."),
         ] {
             let home = tempdir().expect("home");
-            let config_dir = home.path().join(".cc-switch");
+            let config_dir = home.path().join(".ai-stack");
             fs::create_dir_all(&config_dir).expect("isolated config directory");
             // Keep Windows' legacy-HOME fallback out of this destructive test.
-            fs::File::create(config_dir.join("cc-switch.db")).expect("isolated database sentinel");
+            fs::File::create(config_dir.join("ai-stack.db")).expect("isolated database sentinel");
             let _home = TestHomeGuard::set(home.path());
             assert_eq!(crate::config::get_app_config_dir(), config_dir);
             let _storage = StorageLocationGuard::set(&_home, location);

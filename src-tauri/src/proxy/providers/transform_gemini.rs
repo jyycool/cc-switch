@@ -1093,7 +1093,7 @@ fn convert_message_content_to_parts(
                     if !media_parts.is_empty() {
                         parts.push(json!({
                             "text": format!(
-                                "[cc-switch: media output of tool call {tool_use_id}]"
+                                "[ai-stack: media output of tool call {tool_use_id}]"
                             )
                         }));
                         parts.extend(media_parts);

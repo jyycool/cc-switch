@@ -676,7 +676,7 @@ mod tests {
         }
 
         fn store(&self) -> DeviceStore {
-            DeviceStore::at(self.dir.path().join(".cc-switch"))
+            DeviceStore::at(self.dir.path().join(".ai-stack"))
         }
     }
 
@@ -776,7 +776,7 @@ mod tests {
             Some(content) => {
                 std::fs::write(
                     &config,
-                    "openai_base_url = \"http://127.0.0.1:15721/v1\"\nmodel_catalog_json = \"cc-switch-model-catalog.json\"\n",
+                    "openai_base_url = \"http://127.0.0.1:15721/v1\"\nmodel_catalog_json = \"ai-stack-model-catalog.json\"\n",
                 )
                 .unwrap();
                 std::fs::write(get_codex_model_catalog_path(), content).unwrap();

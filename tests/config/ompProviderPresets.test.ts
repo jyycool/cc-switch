@@ -73,7 +73,7 @@ describe("Oh My Pi provider preset translation", () => {
     ).toBe(false);
     expect(
       ompProviderPresets.some(
-        (preset) => preset.providerKey === "cc-switch-mistral",
+        (preset) => preset.providerKey === "ai-stack-mistral",
       ),
     ).toBe(false);
   });

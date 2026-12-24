@@ -31,7 +31,7 @@
 //! | 20 | 进入代理不写 auth.json；第三方路由契约用字面值 `PROXY_MANAGED` | 已有 `codex_official_to_deepseek_then_takeover_...` |
 //! | 21 | 代理下官方路由不写占位凭据，客户端带自己的真实登录 | crate 内：`mode::controller` 的 `codex_routes_between_official_and_third_party_contracts` |
 //! | 22 | 退出代理不覆盖用户此刻的登录状态（期间登出就保持登出，重新登录就保留新登录） | 本文件 |
-//! | 23 | `model_catalog_json` 是关键字段：卡里自带的指针随卡写入；否则有生成的目录写 `cc-switch-model-catalog.json`，没有就删；live 里手写的值不保留 | 本文件 |
+//! | 23 | `model_catalog_json` 是关键字段：卡里自带的指针随卡写入；否则有生成的目录写 `ai-stack-model-catalog.json`，没有就删；live 里手写的值不保留 | 本文件 |
 //! | 24 | `web_search = "disabled"` 只删 CC Switch 写的哨兵值，用户的其他值保留 | 本文件 |
 //! | 25 | auth.json 删不掉时切换照常成功，返回 `codex_auth_cleanup_failed` 警告 | 本文件 |
 //!
@@ -49,7 +49,7 @@ use std::time::SystemTime;
 use serde_json::{json, Value};
 use toml::Table;
 
-use cc_switch_lib::{
+use ai_stack_lib::{
     get_codex_auth_path, get_codex_config_path, update_settings, AppError, AppSettings, AppState,
     AppType, Provider, ProviderMeta, ProviderService,
 };
@@ -669,13 +669,13 @@ fn model_catalog_pointer_ownership() {
         live_config()["model_catalog_json"].as_str(),
         Some(
             get_codex_config_path()
-                .with_file_name("cc-switch-model-catalog.json")
+                .with_file_name("ai-stack-model-catalog.json")
                 .to_string_lossy()
                 .as_ref()
         )
     );
     assert!(get_codex_config_path()
-        .with_file_name("cc-switch-model-catalog.json")
+        .with_file_name("ai-stack-model-catalog.json")
         .exists());
 
     switch(&state, "plain").expect("switch to plain");
@@ -701,7 +701,7 @@ fn model_catalog_pointer_ownership() {
         live_config()["model_catalog_json"].as_str(),
         Some(
             get_codex_config_path()
-                .with_file_name("cc-switch-model-catalog.json")
+                .with_file_name("ai-stack-model-catalog.json")
                 .to_string_lossy()
                 .as_ref()
         ),
@@ -831,7 +831,7 @@ async fn check_proxy_exit_keeps_login(current: &str, after_login: Option<&str>) 
         switch(&state, "relay").expect("switch to relay");
     }
     use_ephemeral_proxy_port(&state).await;
-    cc_switch_lib::mode::controller::enter(&state, &AppType::Codex, false)
+    ai_stack_lib::mode::controller::enter(&state, &AppType::Codex, false)
         .await
         .expect("enter proxy");
     if current == "codex-official" {
@@ -855,7 +855,7 @@ async fn check_proxy_exit_keeps_login(current: &str, after_login: Option<&str>) 
         Some(login) => std::fs::write(get_codex_auth_path(), login).expect("codex login"),
     }
 
-    cc_switch_lib::mode::controller::exit(&state, &AppType::Codex)
+    ai_stack_lib::mode::controller::exit(&state, &AppType::Codex)
         .await
         .expect("exit proxy");
 

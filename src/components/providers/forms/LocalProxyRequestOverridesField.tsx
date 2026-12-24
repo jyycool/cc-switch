@@ -55,7 +55,7 @@ export function LocalProxyRequestOverridesField({
             id={HEADERS_OVERRIDE_FIELD}
             value={headersJson}
             onChange={(event) => onHeadersJsonChange(event.target.value)}
-            placeholder={'{\n  "X-Provider": "cc-switch"\n}'}
+            placeholder={'{\n  "X-Provider": "ai-stack"\n}'}
             className="min-h-[132px] resize-y font-mono text-xs"
             aria-invalid={Boolean(headerError)}
           />

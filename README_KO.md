@@ -477,7 +477,7 @@ Claude Code는 영향을 받지 않습니다. 통합 모델 변경은 즉시 적
 
 이 공유 설정은 도구 자체에서 바꾸거나 설정 파일을 직접 편집해서 바꿀 수 있습니다. CC Switch에서 어떤 공급자든 편집할 수도 있습니다. 편집기에는 "이 공급자로 전환한 뒤 설정 파일이 어떤 모습이 될지"가 표시됩니다. 저장하면 핵심 필드는 그 공급자에 저장되고, 그 밖의 모든 변경은 설정 파일에 기록되어 모든 공급자에 적용됩니다.
 
-그래서 예전의 "공통 설정 스니펫"은 더 이상 필요하지 않으며 관련 버튼도 제거되었습니다. 업그레이드 전에 스니펫에 있던 설정은 전환할 때 이미 설정 파일에 기록되었으므로 그대로 남아 있습니다. 또한 CC Switch는 각 설정 파일을 처음 다시 쓰기 전에 원본을 `~/.cc-switch/backups/live-first-write/`에 백업합니다.
+그래서 예전의 "공통 설정 스니펫"은 더 이상 필요하지 않으며 관련 버튼도 제거되었습니다. 업그레이드 전에 스니펫에 있던 설정은 전환할 때 이미 설정 파일에 기록되었으므로 그대로 남아 있습니다. 또한 CC Switch는 각 설정 파일을 처음 다시 쓰기 전에 원본을 `~/.ai-stack/backups/live-first-write/`에 백업합니다.
 
 </details>
 
@@ -540,15 +540,15 @@ Codex의 경우 CC Switch 안에서 "Sign in with ChatGPT"로 여러 ChatGPT 계
 <details>
 <summary><strong>내 데이터는 어디에 저장되나요?</strong></summary>
 
-기본적으로 모든 데이터는 홈 디렉터리의 `.cc-switch` 폴더에 저장됩니다 (Windows에서는 `C:\Users\<user>\.cc-switch`):
+기본적으로 모든 데이터는 홈 디렉터리의 `.ai-stack` 폴더에 저장됩니다 (Windows에서는 `C:\Users\<user>\.ai-stack`):
 
-- **데이터베이스**: `cc-switch.db` (SQLite — 공급자, MCP, 프롬프트, Skills, 프로젝트, 사용량 기록 등)
+- **데이터베이스**: `ai-stack.db` (SQLite — 공급자, MCP, 프롬프트, Skills, 프로젝트, 사용량 기록 등)
 - **로컬 설정**: `settings.json` (각 도구의 설정 디렉터리, 백업 정책, 클라우드 동기화 연결 정보 같은 기기 수준 설정)
 - **백업**: `backups/` (기본적으로 24시간마다 자동 백업하며 최근 10개를 유지합니다. "설정 → 데이터 → 백업 및 복원"에서 조정할 수 있으며, 그 아래 "기타 백업"에는 다른 모든 백업의 위치와 크기가 나열되어 카테고리별로 정리할 수 있습니다)
 - **Skills**: `skills/` (설정에서 `~/.agents/skills`로 변경할 수 있음), 기본적으로 심볼릭 링크로 각 도구에 동기화되고 실패하면 복사로 대체됩니다
 - **Skill 백업**: `skill-backups/` (스킬을 제거하거나 업데이트하기 전에 자동으로 생성되며 최근 20개를 유지합니다)
 - **OAuth 로그인 자격 증명**: `copilot_auth.json`, `codex_oauth_auth.json`, `xai_oauth_auth.json`
-- **로그**: `logs/cc-switch.log` 및 `crash.log` — 이슈를 보고할 때 첨부해 주세요
+- **로그**: `logs/ai-stack.log` 및 `crash.log` — 이슈를 보고할 때 첨부해 주세요
 - **기기 상태**: `live-state.json` (각 도구가 현재 직접 연결, 라우팅, 통합 중 어느 모드인지와 마지막으로 기록된 내용), `codex-login-stash.json` (서드파티 공급자로 전환할 때 따로 옮겨 둔 Codex 공식 로그인으로, 공식 공급자로 다시 전환하면 복원됩니다)
 - **원본 설정 파일**: `backups/live-first-write/` (CC Switch가 처음 다시 쓰기 전의 각 도구 설정 파일)
 
@@ -570,7 +570,7 @@ CC Switch는 WSL을 자동으로 감지하지 않습니다. "설정 → 앱 설�
 
 CC Switch 자체는 그래픽 인터페이스가 필요한 데스크톱 앱으로만 제공됩니다 (시스템 요구 사항은 [다운로드 및 설치](#다운로드-및-설치) 참고). 서버, SSH 세션, 데스크톱 환경이 없는 컴퓨터에서는 커뮤니티에서 유지 관리하는 **[CC Switch CLI](https://github.com/SaladDay/cc-switch-cli)**를 권장합니다. 대화형 터미널 UI(TUI)와 명령줄 모드를 모두 제공하고, Claude Code, Codex, Gemini CLI, OpenCode, OpenClaw, Hermes, Pi를 지원하며, Homebrew(`brew install cc-switch-cli`) 또는 설치 스크립트로 설치할 수 있습니다.
 
-기본적으로 CC Switch CLI는 데스크톱 앱과 `~/.cc-switch` 데이터 디렉터리를 공유하며 데스크톱 앱의 WebDAV 동기화와 호환됩니다. 두 프로젝트는 별도로 릴리스되며, CLI가 지원하는 데이터베이스 버전이 데스크톱 앱보다 뒤처질 때가 있습니다. "데이터베이스 버전이 너무 최신입니다"라는 메시지가 보이면 CLI를 업그레이드하거나 따라잡을 때까지 기다리세요.
+기본적으로 CC Switch CLI는 데스크톱 앱과 `~/.ai-stack` 데이터 디렉터리를 공유하며 데스크톱 앱의 WebDAV 동기화와 호환됩니다. 두 프로젝트는 별도로 릴리스되며, CLI가 지원하는 데이터베이스 버전이 데스크톱 앱보다 뒤처질 때가 있습니다. "데이터베이스 버전이 너무 최신입니다"라는 메시지가 보이면 CLI를 업그레이드하거나 따라잡을 때까지 기다리세요.
 
 </details>
 

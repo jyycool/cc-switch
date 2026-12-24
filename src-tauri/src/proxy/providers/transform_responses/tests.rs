@@ -1245,7 +1245,7 @@ fn test_anthropic_to_responses_converts_json_string_tool_image() {
         .filter_map(|part| part.get("text").and_then(Value::as_str))
         .all(|text| !text.contains("STRING_RESPONSES_SENTINEL")));
     let serialized = result.to_string();
-    assert!(serialized.contains("[cc-switch: omitted 20000 bytes]"));
+    assert!(serialized.contains("[ai-stack: omitted 20000 bytes]"));
     assert!(!serialized.contains(&"A".repeat(64)));
 }
 

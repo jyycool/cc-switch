@@ -458,7 +458,7 @@ describe("PiProviderForm JSON sync and native round-trip", () => {
     render(
       <PiProviderForm
         appId="pi"
-        providerId="cc-switch-kimi"
+        providerId="ai-stack-kimi"
         submitLabel="Save external Kimi node"
         onSubmit={onSubmit}
         onCancel={() => {}}

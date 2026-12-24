@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use cc_switch_lib::{AppState, AppType, McpApps, McpServer, Provider, ProviderMeta};
+use ai_stack_lib::{AppState, AppType, McpApps, McpServer, Provider, ProviderMeta};
 
 use crate::support::ensure_test_home;
 
@@ -65,7 +65,7 @@ pub fn write_home_file(rel: &str, content: &str) -> PathBuf {
 /// 读之前先删完切换给开着的 Claude Code 会话写的空值墓碑（它们几秒后才删），读到的是
 /// 落定的文件。
 pub fn read_home_file(rel: &str) -> String {
-    cc_switch_lib::settle_claude_tombstones().expect("settle claude tombstones");
+    ai_stack_lib::settle_claude_tombstones().expect("settle claude tombstones");
     std::fs::read_to_string(home().join(rel)).unwrap_or_else(|e| panic!("read {rel}: {e}"))
 }
 
@@ -202,7 +202,7 @@ fn opt_text<T: ToString>(value: Option<T>) -> String {
 }
 
 fn open_db_read_only() -> rusqlite::Connection {
-    let path = home().join(".cc-switch").join("cc-switch.db");
+    let path = home().join(".ai-stack").join("ai-stack.db");
     rusqlite::Connection::open_with_flags(&path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
         .unwrap_or_else(|e| panic!("open {}: {e}", path.display()))
 }

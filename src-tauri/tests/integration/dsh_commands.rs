@@ -1,4 +1,4 @@
-use cc_switch_lib::{AppType, McpApps, McpServer, McpService, Provider, ProviderService};
+use ai_stack_lib::{AppType, McpApps, McpServer, McpService, Provider, ProviderService};
 use serde_json::json;
 use std::{ffi::OsString, fs, path::PathBuf};
 
@@ -96,7 +96,7 @@ fn dsh_directory_setting_takes_precedence_over_dsh_home() {
     reset_test_fs();
     let home = DshHome::new();
     let configured = home.directory.path().join("configured-dsh");
-    cc_switch_lib::update_settings(cc_switch_lib::AppSettings {
+    ai_stack_lib::update_settings(ai_stack_lib::AppSettings {
         dsh_config_dir: Some(configured.to_string_lossy().into_owned()),
         ..Default::default()
     })
@@ -162,7 +162,7 @@ fn dsh_and_omp_mcp_writes_roll_back_together() {
     let omp_dir = home.directory.path().join("omp");
     fs::create_dir_all(&omp_dir).unwrap();
     let omp_path = omp_dir.join("mcp.json");
-    cc_switch_lib::update_settings(cc_switch_lib::AppSettings {
+    ai_stack_lib::update_settings(ai_stack_lib::AppSettings {
         omp_config_dir: Some(omp_dir.to_string_lossy().into_owned()),
         ..Default::default()
     })

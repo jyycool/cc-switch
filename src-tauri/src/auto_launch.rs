@@ -2,7 +2,7 @@ use crate::error::AppError;
 use auto_launch::{AutoLaunch, AutoLaunchBuilder};
 
 /// 获取 macOS 上的 .app bundle 路径
-/// 将 `/path/to/CC Switch.app/Contents/MacOS/CC Switch` 转换为 `/path/to/CC Switch.app`
+/// 将 `/path/to/AI-Stack.app/Contents/MacOS/CC Switch` 转换为 `/path/to/AI-Stack.app`
 #[cfg(target_os = "macos")]
 fn get_macos_app_bundle_path(exe_path: &std::path::Path) -> Option<std::path::PathBuf> {
     let path_str = exe_path.to_string_lossy();
@@ -15,7 +15,9 @@ fn get_macos_app_bundle_path(exe_path: &std::path::Path) -> Option<std::path::Pa
     }
 }
 
-const APP_NAME: &str = "CC Switch";
+const APP_NAME: &str = "AI-Stack";
+#[cfg(target_os = "windows")]
+const LEGACY_APP_NAME: &str = "CC Switch";
 
 /// 开机自启的启动项带上它，用来和用户自己打开应用区分
 #[cfg(target_os = "windows")]
@@ -30,38 +32,65 @@ pub fn opened_by_user() -> bool {
     false
 }
 
-/// 以前版本写的启动项没有 [`AUTOSTART_ARG`]，指向本程序的补上。指向别的程序的不动；
-/// 不走 `enable`，它会把用户在任务管理器里停用的启动项重新启用。
+/// 以前版本写的启动项：名字是 `CC Switch`、程序叫 `cc-switch.exe`、没有 [`AUTOSTART_ARG`]。属于
+/// 本程序的换成现在的写法，别的程序的不动。不走 `enable`，它会把用户在任务管理器里停用的启动项
+/// 重新启用。
 #[cfg(target_os = "windows")]
 pub fn upgrade_auto_launch_entry() {
     use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
+    use winreg::RegKey;
 
     let Ok(exe) = std::env::current_exe() else {
         return;
     };
-    let Ok(run) = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(
-        r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
-        KEY_READ | KEY_SET_VALUE,
-    ) else {
+    let open = |path: &str| {
+        RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(path, KEY_READ | KEY_SET_VALUE)
+    };
+    let Ok(run) = open(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Run") else {
         return;
     };
-    let Ok(entry) = run.get_value::<String, _>(APP_NAME) else {
-        return;
-    };
-    if let Some(upgraded) = with_autostart_arg(&entry, &exe.to_string_lossy()) {
+    for name in [LEGACY_APP_NAME, APP_NAME] {
+        let Ok(entry) = run.get_value::<String, _>(name) else {
+            continue;
+        };
+        let Some(upgraded) = upgraded_entry(&entry, &exe.to_string_lossy()) else {
+            continue;
+        };
+        if name == LEGACY_APP_NAME {
+            // 任务管理器里的「已停用」按名字另记，要一起带过去
+            if let Ok(approved) =
+                open(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run")
+            {
+                if let Ok(state) = approved.get_raw_value(name) {
+                    let _ = approved.set_raw_value(APP_NAME, &state);
+                    let _ = approved.delete_value(name);
+                }
+            }
+        }
         match run.set_value(APP_NAME, &upgraded) {
-            Ok(()) => log::info!("已更新开机自启的启动项"),
+            Ok(()) => {
+                if name == LEGACY_APP_NAME {
+                    let _ = run.delete_value(name);
+                }
+                log::info!("已更新开机自启的启动项");
+            }
             Err(e) => log::warn!("更新开机自启的启动项失败: {e}"),
         }
     }
 }
 
+/// 启动项 `entry` 属于 `exe`（或同一目录里改名前的 `cc-switch.exe`）而写法过时时，返回新的写法。
 #[cfg(target_os = "windows")]
-fn with_autostart_arg(entry: &str, exe: &str) -> Option<String> {
-    entry
-        .trim()
-        .eq_ignore_ascii_case(exe)
-        .then(|| format!("{exe} {AUTOSTART_ARG}"))
+fn upgraded_entry(entry: &str, exe: &str) -> Option<String> {
+    let current = format!("{exe} {AUTOSTART_ARG}");
+    let program = entry.trim();
+    let program = program
+        .strip_suffix(AUTOSTART_ARG)
+        .map_or(program, str::trim_end);
+    let renamed = std::path::Path::new(exe).with_file_name("cc-switch.exe");
+    let ours = program.eq_ignore_ascii_case(exe)
+        || program.eq_ignore_ascii_case(&renamed.to_string_lossy());
+    (ours && entry != current).then_some(current)
 }
 
 /// 初始化 AutoLaunch 实例
@@ -119,29 +148,33 @@ mod tests {
 
     #[cfg(target_os = "windows")]
     #[test]
-    fn only_our_old_startup_entry_gets_the_autostart_argument() {
-        let exe = r"C:\Program Files\AI-Stack\cc-switch.exe";
-        let upgraded = format!("{exe} --autostart");
-        // auto-launch 没有参数时也会留一个空格
-        assert_eq!(
-            with_autostart_arg(&format!("{exe} "), exe),
-            Some(upgraded.clone())
-        );
-        assert_eq!(with_autostart_arg(&upgraded, exe), None);
-        assert_eq!(
-            with_autostart_arg(r"C:\Program Files\CC Switch\cc-switch.exe ", exe),
-            None
-        );
+    fn only_our_old_startup_entry_is_rewritten() {
+        let exe = r"C:\Program Files\AI-Stack\ai-stack.exe";
+        let current = format!("{exe} --autostart");
+        for old in [
+            // auto-launch 没有参数时也会留一个空格
+            r"C:\Program Files\AI-Stack\ai-stack.exe ",
+            r"C:\Program Files\AI-Stack\cc-switch.exe ",
+            r"C:\Program Files\AI-Stack\cc-switch.exe --autostart",
+        ] {
+            assert_eq!(upgraded_entry(old, exe), Some(current.clone()), "{old}");
+        }
+        for kept in [
+            current.as_str(),
+            r"C:\Program Files\CC Switch\cc-switch.exe --autostart",
+        ] {
+            assert_eq!(upgraded_entry(kept, exe), None, "{kept}");
+        }
     }
 
     #[cfg(target_os = "macos")]
     #[test]
     fn test_get_macos_app_bundle_path_valid() {
-        let exe_path = std::path::Path::new("/Applications/CC Switch.app/Contents/MacOS/CC Switch");
+        let exe_path = std::path::Path::new("/Applications/AI-Stack.app/Contents/MacOS/AI-Stack");
         let result = get_macos_app_bundle_path(exe_path);
         assert_eq!(
             result,
-            Some(std::path::PathBuf::from("/Applications/CC Switch.app"))
+            Some(std::path::PathBuf::from("/Applications/AI-Stack.app"))
         );
     }
 
@@ -149,20 +182,18 @@ mod tests {
     #[test]
     fn test_get_macos_app_bundle_path_with_spaces() {
         let exe_path =
-            std::path::Path::new("/Users/test/My Apps/CC Switch.app/Contents/MacOS/CC Switch");
+            std::path::Path::new("/Users/test/My Apps/AI-Stack.app/Contents/MacOS/AI-Stack");
         let result = get_macos_app_bundle_path(exe_path);
         assert_eq!(
             result,
-            Some(std::path::PathBuf::from(
-                "/Users/test/My Apps/CC Switch.app"
-            ))
+            Some(std::path::PathBuf::from("/Users/test/My Apps/AI-Stack.app"))
         );
     }
 
     #[cfg(target_os = "macos")]
     #[test]
     fn test_get_macos_app_bundle_path_not_in_bundle() {
-        let exe_path = std::path::Path::new("/usr/local/bin/cc-switch");
+        let exe_path = std::path::Path::new("/usr/local/bin/ai-stack");
         let result = get_macos_app_bundle_path(exe_path);
         assert_eq!(result, None);
     }
@@ -171,7 +202,7 @@ mod tests {
     #[test]
     fn test_get_macos_app_bundle_path_dev_build() {
         // 开发环境下的路径通常不在 .app bundle 内
-        let exe_path = std::path::Path::new("/Users/dev/project/target/debug/cc-switch");
+        let exe_path = std::path::Path::new("/Users/dev/project/target/debug/ai-stack");
         let result = get_macos_app_bundle_path(exe_path);
         assert_eq!(result, None);
     }

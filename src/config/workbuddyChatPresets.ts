@@ -142,13 +142,13 @@ const CHAT_PRESETS: ChatPreset[] = [
   })),
   {
     name: "PatewayAI",
-    providerKey: "cc-switch-pateway-ai",
+    providerKey: "ai-stack-pateway-ai",
     baseUrl: "https://api.pateway.ai/v1",
     models: gpt62(),
   },
   {
     name: "XycAi",
-    providerKey: "cc-switch-xycai",
+    providerKey: "ai-stack-xycai",
     baseUrl: "https://apicdn.xycai.us/v1",
     models: gpt62(),
   },
@@ -161,13 +161,13 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "SoruxGPT Coding Plan",
-    providerKey: "cc-switch-soruxgpt-coding",
+    providerKey: "ai-stack-soruxgpt-coding",
     baseUrl: "https://app.soruxgpt.com/api/codex",
     models: gpt62(),
   },
   {
     name: "Compshare",
-    providerKey: "cc-switch-compshare",
+    providerKey: "ai-stack-compshare",
     baseUrl: "https://api.modelverse.cn/v1",
     models: [
       ...gpt62(),
@@ -180,14 +180,14 @@ const CHAT_PRESETS: ChatPreset[] = [
   {
     // 每个路径都先验 Key，探测不出；官网写明兼容 OpenAI 格式，Hermes 预设同此地址走 Chat
     name: "Compshare Coding Plan",
-    providerKey: "cc-switch-compshare-coding",
+    providerKey: "ai-stack-compshare-coding",
     baseUrl: "https://cp.compshare.cn/v1",
     models: gpt62(),
   },
   {
     // 公开价格表没有 gpt-6.2-sol，各模型都标了 openai 接口
     name: "ClaudeAPI",
-    providerKey: "cc-switch-claudeapi",
+    providerKey: "ai-stack-claudeapi",
     baseUrl: "https://gw.apito.ai/v1",
     models: [
       ...claudeModels(),
@@ -196,7 +196,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "JieKou AI",
-    providerKey: "cc-switch-jiekou",
+    providerKey: "ai-stack-jiekou",
     baseUrl: "https://api.jiekou.ai/openai/v1",
     models: claudeModels(),
   },
@@ -219,7 +219,7 @@ const CHAT_PRESETS: ChatPreset[] = [
     // Zen 的 GPT 只走 Responses、Claude 只走 Messages（opencode.ai/zen/v1/models），
     // Chat 只有开源和国产模型
     name: "OpenCode Zen",
-    providerKey: "cc-switch-opencode-zen",
+    providerKey: "ai-stack-opencode-zen",
     baseUrl: "https://opencode.ai/zen/v1",
     models: [
       piModel("zai/glm-5.3", { id: "glm-5.3" }),
@@ -232,7 +232,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   {
     // Claude 只走 Messages，不列
     name: "Command Code",
-    providerKey: "cc-switch-command-code",
+    providerKey: "ai-stack-command-code",
     baseUrl: "https://api.commandcode.ai/provider/v1",
     models: [
       ...gpt62(),
@@ -243,7 +243,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "Together AI",
-    providerKey: "cc-switch-together",
+    providerKey: "ai-stack-together",
     baseUrl: "https://api.together.xyz/v1",
     models: [
       piModel("qwen/qwen3.7-max", { id: "Qwen/Qwen3.7-Max" }),
@@ -259,7 +259,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "SiliconFlow",
-    providerKey: "cc-switch-siliconflow",
+    providerKey: "ai-stack-siliconflow",
     baseUrl: "https://api.siliconflow.cn/v1",
     models: [
       model("deepseek-ai/DeepSeek-V4-Flash", 1048576, {
@@ -270,13 +270,13 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "SiliconFlow en",
-    providerKey: "cc-switch-siliconflow-en",
+    providerKey: "ai-stack-siliconflow-en",
     baseUrl: "https://api.siliconflow.com/v1",
     models: [piModel("minimax/minimax-m3", { id: "MiniMaxAI/MiniMax-M3" })],
   },
   {
     name: "Fireworks AI",
-    providerKey: "cc-switch-fireworks",
+    providerKey: "ai-stack-fireworks",
     baseUrl: "https://api.fireworks.ai/inference/v1",
     models: [
       piModel("zai/glm-5.3", { id: "accounts/fireworks/models/glm-5p3" }),
@@ -304,7 +304,7 @@ const CHAT_PRESETS: ChatPreset[] = [
     // 账户 ID 要自己替换。GPT 在 Chat 上带工具时不能思考，WorkBuddy 只对 OpenAI / Azure 的
     // 域名去掉思考参数，所以这里不列 GPT
     name: "Cloudflare AI Gateway",
-    providerKey: "cc-switch-cloudflare",
+    providerKey: "ai-stack-cloudflare",
     baseUrl:
       "https://api.cloudflare.com/client/v4/accounts/YOUR_ACCOUNT_ID/ai/v1",
     models: [piModel("moonshotai/kimi-k3", { id: "moonshotai/kimi-k3" })],
@@ -314,7 +314,7 @@ const CHAT_PRESETS: ChatPreset[] = [
     // 开源模型；用 mantle 而不是 bedrock-runtime/openai/v1，因为 gpt-oss 的模型卡只在 mantle 上
     // 写了工具调用。区域默认 us-east-1，Key 和模型开通在别的区域要改地址
     name: "AWS Bedrock (API Key)",
-    providerKey: "cc-switch-aws-bedrock-api-key",
+    providerKey: "ai-stack-aws-bedrock-api-key",
     baseUrl: "https://bedrock-mantle.us-east-1.api.aws/v1",
     models: [piModel("openai/gpt-oss-120b", { id: "openai.gpt-oss-120b" })],
   },
@@ -322,7 +322,7 @@ const CHAT_PRESETS: ChatPreset[] = [
     // GPT 在 Chat 上带工具时不能思考，WorkBuddy 会对 api.openai.com 去掉思考参数，
     // 所以这里不提供思考开关
     name: "OpenAI API",
-    providerKey: "cc-switch-openai-api",
+    providerKey: "ai-stack-openai-api",
     baseUrl: "https://api.openai.com/v1",
     models: [
       piModel("openai/gpt-6.1-sol", { id: "gpt-6.1-sol", reasoning: false }),
@@ -332,7 +332,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   {
     // 工具调用要回传的 thought_signature 由 WorkBuddy 按域名处理
     name: "Gemini",
-    providerKey: "cc-switch-gemini",
+    providerKey: "ai-stack-gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
     models: [
       model("gemini-4-carbon", 1048576, {
@@ -344,7 +344,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "xAI (Grok)",
-    providerKey: "cc-switch-xai",
+    providerKey: "ai-stack-xai",
     baseUrl: "https://api.x.ai/v1",
     models: [
       model("grok-4.7", 500000, { reasoning: true, input: ["text", "image"] }),
@@ -365,7 +365,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   {
     // Hermes 里是它的官方供应商；WorkBuddy 的 official 专指 WorkBuddy 登录卡
     name: "Nous Research",
-    providerKey: "cc-switch-nous",
+    providerKey: "ai-stack-nous",
     category: "third_party",
     baseUrl: "https://inference-api.nousresearch.com/v1",
     models: [model("Hermes-4-405B", 131072), model("Hermes-4-70B", 131072)],
@@ -382,7 +382,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "千问AI平台 Coding Plan",
-    providerKey: "cc-switch-qianwenai-coding-plan",
+    providerKey: "ai-stack-qianwenai-coding-plan",
     baseUrl: "https://coding.dashscope.aliyuncs.com/v1",
     models: qwenCodingPlanModels(),
   },
@@ -393,32 +393,32 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "StepFun API",
-    providerKey: "cc-switch-step-fun-api",
+    providerKey: "ai-stack-step-fun-api",
     baseUrl: "https://api.stepfun.com/v1",
     models: stepFunApiModels(),
   },
   {
     name: "StepFun API en",
-    providerKey: "cc-switch-step-fun-api-en",
+    providerKey: "ai-stack-step-fun-api-en",
     baseUrl: "https://api.stepfun.ai/v1",
     models: stepFunApiModels(),
   },
   {
     name: "Baidu Qianfan",
-    providerKey: "cc-switch-qianfan",
+    providerKey: "ai-stack-qianfan",
     baseUrl: "https://qianfan.baidubce.com/v2",
     models: [model("deepseek-v4-flash", 1048576, { reasoning: true })],
   },
   {
     name: "Baidu Qianfan Coding Plan",
-    providerKey: "cc-switch-qianfan-coding",
+    providerKey: "ai-stack-qianfan-coding",
     baseUrl: "https://qianfan.baidubce.com/v2/coding",
     models: [model("qianfan-code-latest", 131072, { reasoning: true })],
   },
   {
     // 窗口和思考档位同 Codex 预设（也走 Chat）
     name: "Baidu Qianfan Token Plan",
-    providerKey: "cc-switch-qianfan-token-plan",
+    providerKey: "ai-stack-qianfan-token-plan",
     baseUrl: "https://qianfan.baidubce.com/v2/tokenplan/personal",
     models: [
       model("deepseek-v4-flash", 1048576, {
@@ -433,7 +433,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   {
     // Chat 是 /v2，/v1 是 Responses
     name: "Astron Coding Plan",
-    providerKey: "cc-switch-astron-coding",
+    providerKey: "ai-stack-astron-coding",
     family: "astron",
     planKey: "codingPlan",
     baseUrl: "https://maas-coding-api.cn-huabei-1.xf-yun.com/v2",
@@ -441,7 +441,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   },
   {
     name: "Astron MaaS",
-    providerKey: "cc-switch-astron-maas",
+    providerKey: "ai-stack-astron-maas",
     baseUrl: "https://maas-api.cn-huabei-1.xf-yun.com/v2",
     // 窗口没核对，按 Claude 预设说明里 256K 的输入输出上限以内取 200K
     models: [model("spark-x2.6", 200000)],
@@ -449,7 +449,7 @@ const CHAT_PRESETS: ChatPreset[] = [
   {
     // 默认端口 b11521 起为 9931，更早的版本、Homebrew 与 Docker 仍是 8080
     name: "llama.cpp",
-    providerKey: "cc-switch-llama-cpp",
+    providerKey: "ai-stack-llama-cpp",
     baseUrl: "http://127.0.0.1:9931/v1",
     models: [
       model("ggml-org/Qwen3-Coder-30B-A3B-Instruct-Q8_0-GGUF", 262144, {

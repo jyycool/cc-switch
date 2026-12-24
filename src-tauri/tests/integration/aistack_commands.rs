@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use cc_switch_lib::{apply_aistack_card, replace_models, AppType, PlatformModel};
+use ai_stack_lib::{apply_aistack_card, replace_models, AppType, PlatformModel};
 
 use crate::support::{create_test_state, ensure_test_home, reset_test_fs, test_mutex};
 
@@ -22,7 +22,7 @@ fn one_click_setup_works_for_every_app_and_refreshes_the_key() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
-fn check(state: &cc_switch_lib::AppState, app: &AppType) -> Result<(), String> {
+fn check(state: &ai_stack_lib::AppState, app: &AppType) -> Result<(), String> {
     let apply = |issuer: &str, key: &str| {
         let model = app.spec().additive.then_some("claude-sonnet-5");
         apply_aistack_card(state, app, issuer, key, model).map_err(|e| e.to_string())
@@ -123,7 +123,7 @@ fn check(state: &cc_switch_lib::AppState, app: &AppType) -> Result<(), String> {
     if count != expected {
         return Err(format!("{count} models instead of {expected}"));
     }
-    let stored = |state: &cc_switch_lib::AppState| {
+    let stored = |state: &ai_stack_lib::AppState| {
         let cards = state.db.get_all_providers(app).unwrap();
         serde_json::to_value(&cards).unwrap()
     };
@@ -173,7 +173,7 @@ fn live_files_contain(dir: &Path, needle: &str) -> bool {
         entries.flatten().any(|entry| {
             let path = entry.path();
             if path.is_dir() {
-                entry.file_name() != ".cc-switch" && live_files_contain(&path, needle)
+                entry.file_name() != ".ai-stack" && live_files_contain(&path, needle)
             } else {
                 std::fs::read_to_string(&path).is_ok_and(|text| text.contains(needle))
             }

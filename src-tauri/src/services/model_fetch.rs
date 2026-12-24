@@ -309,7 +309,7 @@ fn build_model_fetch_headers(
     // 供应商自定义 UA 与请求头里的 UA 都在上面 insert 过，优先级高于兜底。
     headers
         .entry(USER_AGENT)
-        .or_insert_with(|| HeaderValue::from_static("cc-switch"));
+        .or_insert_with(|| HeaderValue::from_static("ai-stack"));
 
     Ok(headers)
 }
@@ -457,12 +457,12 @@ mod tests {
         // #7427：无 User-Agent 的请求会被前置 Cloudflare/WAF 的端点一律 403，
         // 且被前端误读成「API Key 无效」。未配置任何 UA 时补默认值。
         let headers = build_model_fetch_headers("key", None, None, None).unwrap();
-        assert_eq!(headers[USER_AGENT], "cc-switch");
+        assert_eq!(headers[USER_AGENT], "ai-stack");
 
         // 纯请求头鉴权（无 api_key）同样要带默认 UA。
         let header_only = BTreeMap::from([("Authorization".to_string(), "Token x".to_string())]);
         let headers = build_model_fetch_headers("", None, None, Some(&header_only)).unwrap();
-        assert_eq!(headers[USER_AGENT], "cc-switch");
+        assert_eq!(headers[USER_AGENT], "ai-stack");
     }
 
     #[test]

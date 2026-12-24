@@ -13,7 +13,7 @@ use crate::error::AppError;
 /// - `dirs::home_dir()` 在 Windows 上使用 `SHGetKnownFolderPath(FOLDERID_Profile)`，
 ///   返回的是真实用户目录（类似 `C:\\Users\\Alice`），与 v3.10.2 行为一致。
 /// - 不要直接使用 `HOME` 环境变量：它可能由 Git/Cygwin/MSYS 等第三方工具注入，
-///   且不一定等于用户目录，可能导致 `.cc-switch/cc-switch.db` 路径变化，从而“看起来像数据丢失”。
+///   且不一定等于用户目录，可能导致 `.ai-stack/ai-stack.db` 路径变化，从而“看起来像数据丢失”。
 ///
 /// ## 测试隔离
 ///
@@ -323,54 +323,23 @@ pub fn get_claude_settings_path() -> PathBuf {
     settings
 }
 
+/// 数据目录在用户主目录下的名字。
+pub(crate) const APP_DIR_NAME: &str = ".ai-stack";
+
+/// 本机的数据目录，不受数据目录覆盖影响。旧数据没迁移成功时还是旧目录。
 pub(crate) fn get_default_app_config_dir() -> PathBuf {
-    get_home_dir().join(".cc-switch")
+    crate::legacy_data::active_dir()
+        .map_or_else(|| get_home_dir().join(APP_DIR_NAME), Path::to_path_buf)
 }
 
-/// 获取应用配置目录路径 (~/.cc-switch)
+/// 获取应用配置目录路径 (~/.ai-stack)
 pub fn get_app_config_dir() -> PathBuf {
-    if let Some(custom) = crate::app_store::get_app_config_dir_override() {
-        return custom;
-    }
+    crate::app_store::get_app_config_dir_override().unwrap_or_else(get_default_app_config_dir)
+}
 
-    let default_dir = get_default_app_config_dir();
-
-    // 兼容 v3.10.3：当用户环境存在 `HOME` 且与真实用户目录不同，
-    // v3.10.3 可能在 `HOME/.cc-switch/` 下创建/使用了数据库。
-    // 这里仅在“默认位置没有数据库”时回退到旧位置，避免再次出现“供应商消失”问题，
-    // 同时也避免新安装因为 `HOME` 被设置而写入非预期路径。
-    //
-    // `CC_SWITCH_TEST_HOME` 是测试用的显式 home 覆盖，必须在这里短路：测试的临时
-    // 目录本来就不带 cc-switch.db，若不先返回，下面的 HOME 回退会把测试指向真实
-    // 用户库（Windows 上 runner 的 HOME 下常常确实有该 db），既污染用户数据，又让
-    // 隔离测试读到别人写的状态而失败。
-    #[cfg(windows)]
-    if test_home_override().is_some() {
-        return default_dir;
-    }
-
-    #[cfg(windows)]
-    {
-        let default_db = default_dir.join("cc-switch.db");
-        if !default_db.exists() {
-            if let Ok(home_env) = std::env::var("HOME") {
-                let trimmed = home_env.trim();
-                if !trimmed.is_empty() {
-                    let legacy_dir = PathBuf::from(trimmed).join(".cc-switch");
-                    if legacy_dir.join("cc-switch.db").exists() {
-                        log::info!(
-                            "Detected v3.10.3 legacy database at {}, using it instead of {}",
-                            legacy_dir.display(),
-                            default_dir.display()
-                        );
-                        return legacy_dir;
-                    }
-                }
-            }
-        }
-    }
-
-    default_dir
+/// 数据库文件的路径
+pub fn get_database_path() -> PathBuf {
+    crate::legacy_data::db_path_in(&get_app_config_dir())
 }
 
 #[cfg(unix)]
@@ -881,20 +850,6 @@ pub(crate) fn commit_staged(tmp: &Path, path: &Path) -> Result<(), AppError> {
 mod tests {
     use super::*;
 
-    /// 共享的环境变量互斥锁：改 `HOME` / `CC_SWITCH_TEST_HOME` 这类进程级
-    /// 状态的测试都必须经它（配合 `#[serial_test::serial]`）。锁必须放在
-    /// 函数里经 `OnceLock` 取用——写成某个测试函数体内的 `static` 只对那一个
-    /// 测试可见，等于没有互斥。
-    ///
-    /// 目前唯一使用者是下面的 Windows 回归测试，故同样 cfg 掉，避免在
-    /// Linux/macOS 的 `clippy -D warnings` 里变成 never-used。
-    #[cfg(windows)]
-    fn env_lock() -> &'static std::sync::Mutex<()> {
-        use std::sync::OnceLock;
-        static LOCK: OnceLock<std::sync::Mutex<()>> = OnceLock::new();
-        LOCK.get_or_init(|| std::sync::Mutex::new(()))
-    }
-
     fn assert_atomic_write_replaces_existing_file(dir: &Path) {
         let path = dir.join("atomic-write-contract.json");
         std::fs::write(&path, b"old contents").unwrap();
@@ -928,7 +883,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
 
         let home = tempfile::tempdir().unwrap();
-        let dir = home.path().join(".cc-switch");
+        let dir = home.path().join(".ai-stack");
         ensure_private_default_app_config_dir(&dir).unwrap();
         assert_eq!(
             fs::metadata(&dir).unwrap().permissions().mode() & 0o777,
@@ -965,7 +920,7 @@ mod tests {
         let target = home.path().join("shared-config");
         fs::create_dir(&target).unwrap();
         fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
-        let dir = home.path().join(".cc-switch");
+        let dir = home.path().join(".ai-stack");
         symlink(&target, &dir).unwrap();
 
         ensure_private_default_app_config_dir(&dir).unwrap();
@@ -1352,43 +1307,6 @@ mod tests {
         assert_eq!(
             serde_json::to_string(&sorted_a).unwrap(),
             serde_json::to_string(&sorted_b).unwrap(),
-        );
-    }
-
-    /// 回归：`CC_SWITCH_TEST_HOME` 必须盖过 v3.10.3 的 `HOME` 兼容回退。
-    ///
-    /// Windows 上回退只看"默认位置有没有 cc-switch.db"，而测试临时目录里通常没有，
-    /// 于是会被引向 `HOME/.cc-switch`——runner 的 HOME 下往往真有一份 db，测试就此
-    /// 读写到真实用户数据（既污染用户库，又让断言读到别人写下的状态）。
-    #[cfg(windows)]
-    #[test]
-    #[serial_test::serial]
-    fn test_home_short_circuits_the_home_legacy_fallback() {
-        // 进程级环境变量的读写必须与同样改它们的测试互斥。锁是模块级共享的
-        // （写成测试函数体内的 static 只能锁住自己，等于没锁），见
-        // `proxy::http_client` 里同一套 env_lock() 用法。
-        use crate::sync_utils::MutexExt;
-        let _guard = env_lock().lock_recover();
-
-        // 假装 HOME 指向另一处，并且那里有一份 db——正是会触发回退的形状
-        let legacy_home = tempfile::tempdir().expect("tempdir");
-        let legacy_dir = legacy_home.path().join(".cc-switch");
-        std::fs::create_dir_all(&legacy_dir).expect("create legacy dir");
-        std::fs::write(legacy_dir.join("cc-switch.db"), b"legacy").expect("seed legacy db");
-
-        let test_home = tempfile::tempdir().expect("tempdir");
-        let env = crate::test_support::EnvVars::new()
-            .set("HOME", legacy_home.path())
-            .set("CC_SWITCH_TEST_HOME", test_home.path());
-
-        let dir = get_app_config_dir();
-
-        drop(env);
-
-        let expected = test_home.path().join(".cc-switch");
-        assert_eq!(
-            dir, expected,
-            "测试 home 优先：不得回退到 HOME 下的旧库目录"
         );
     }
 }

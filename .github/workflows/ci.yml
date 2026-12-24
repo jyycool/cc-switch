@@ -111,6 +111,7 @@ jobs:
               - "src-tauri/src/desktop_app.rs"
               - "src-tauri/src/host_open.rs"
               - "src-tauri/src/lib.rs"
+              - "src-tauri/src/legacy_data.rs"
               - "src-tauri/src/lightweight.rs"
               - "src-tauri/src/macos_tray_window.rs"
               - "src-tauri/src/mode/operation.rs"
@@ -502,7 +503,7 @@ jobs:
       # 1. 开启 CARGO_INCREMENTAL=1（Cargo 自动将 dev/test codegen-units 从 16 放开到 256），
       #    在实测 macos-15 暖依赖缓存下冷编 --lib 从 4m24s 降至 3m42s 且 vm.swapusage=0；
       # 2. 按 --lib 与 --test '*' 两段拆分执行，取代旧的 Prebuild --lib --no-run + 全量 nextest，
-      #    既严格串行化 cc_switch_lib (--test) 与 cc_switch_lib (rlib) 防 7 GB swap，
+      #    既严格串行化 ai_stack_lib (--test) 与 ai_stack_lib (rlib) 防 7 GB swap，
       #    又消除 --no-run 后二次调用触发的重复编译，并让常规 macOS PR 跳过重复的 rlib + 集成测试编译。
       - name: Run macOS lib tests
         if: steps.scope.outputs.run_lib_tests == 'true'
@@ -516,7 +517,7 @@ jobs:
           CARGO_INCREMENTAL: 1
         run: cargo nextest run --manifest-path src-tauri/Cargo.toml --profile ci --test '*'
 
-      # WSL2 契约测试并入 Windows backend，直接复用 nextest 刚编好的 cc_switch_lib 测试二进制，
+      # WSL2 契约测试并入 Windows backend，直接复用 nextest 刚编好的 ai_stack_lib 测试二进制，
       # PR 命中 wsl 路径或 full-ci/test:windows 标签时触发，push/定时/手动必跑。
       - name: Setup WSL2
         if: runner.os == 'Windows' && needs.changes.outputs.wsl == 'true'
@@ -527,18 +528,18 @@ jobs:
           additional-packages: python3
 
       # 使用 /var/tmp 而非 /tmp（与 wsl2-nightly.yml 对齐，避免 distro 重启清空 /tmp）。
-      # 直接定位 nextest 已编好的 cc_switch_lib-*.exe，不再调用 cargo test --lib --no-run，
+      # 直接定位 nextest 已编好的 ai_stack_lib-*.exe，不再调用 cargo test --lib --no-run，
       # 避免 tauri::generate_context! 共享 OUT_DIR 时间戳触发无谓重编与 UNC TEMP 下的 LNK1327。
       - name: Prepare WSL2-backed test environment & locate test binary
         if: runner.os == 'Windows' && needs.changes.outputs.wsl == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          wsl.exe -d Ubuntu-24.04 -- bash -lc "rm -rf /var/tmp/cc-switch-windows-test-root && mkdir -p /var/tmp/cc-switch-windows-test-root/{home,temp} && chmod -R 0777 /var/tmp/cc-switch-windows-test-root"
+          wsl.exe -d Ubuntu-24.04 -- bash -lc "rm -rf /var/tmp/ai-stack-windows-test-root && mkdir -p /var/tmp/ai-stack-windows-test-root/{home,temp} && chmod -R 0777 /var/tmp/ai-stack-windows-test-root"
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
-          $testRoot = "\\wsl.localhost\Ubuntu-24.04\var\tmp\cc-switch-windows-test-root"
+          $testRoot = "\\wsl.localhost\Ubuntu-24.04\var\tmp\ai-stack-windows-test-root"
           $testHome = Join-Path $testRoot "home"
           $testTemp = Join-Path $testRoot "temp"
           foreach ($path in @($testRoot, $testHome, $testTemp)) {
@@ -546,10 +547,10 @@ jobs:
               throw "WSL2-backed test path is unavailable: $path"
             }
           }
-          $bins = @(Get-ChildItem -LiteralPath "src-tauri/target/debug/deps" -Filter "cc_switch_lib-*.exe" -File)
+          $bins = @(Get-ChildItem -LiteralPath "src-tauri/target/debug/deps" -Filter "ai_stack_lib-*.exe" -File)
           if (@($bins).Count -ne 1) {
             $found = if (@($bins).Count -eq 0) { "(none)" } else { ($bins | ForEach-Object { $_.FullName }) -join ", " }
-            throw "Expected exactly 1 cc_switch_lib-*.exe test binary in src-tauri/target/debug/deps, found $(@($bins).Count): $found"
+            throw "Expected exactly 1 ai_stack_lib-*.exe test binary in src-tauri/target/debug/deps, found $(@($bins).Count): $found"
           }
           $testBinary = $bins[0].FullName
           "CC_SWITCH_TEST_EXE=$testBinary" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append

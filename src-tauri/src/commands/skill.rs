@@ -2,7 +2,7 @@
 //!
 //! v3.10.0+ 统一管理架构：
 //! - 支持三应用开关（Claude/Codex/Gemini）
-//! - SSOT 存储在 ~/.cc-switch/skills/
+//! - SSOT 存储在 ~/.ai-stack/skills/
 
 use crate::services::skill::SkillService;
 use std::sync::Arc;

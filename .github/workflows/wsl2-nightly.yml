@@ -81,8 +81,8 @@ jobs:
       - name: Prepare WSL2-backed test environment
         shell: pwsh
         run: |
-          wsl.exe -d Ubuntu-24.04 -- bash -lc "rm -rf /var/tmp/cc-switch-windows-test-root && mkdir -p /var/tmp/cc-switch-windows-test-root/{home,temp} && chmod -R 0777 /var/tmp/cc-switch-windows-test-root"
-          $testRoot = "\\wsl.localhost\Ubuntu-24.04\var\tmp\cc-switch-windows-test-root"
+          wsl.exe -d Ubuntu-24.04 -- bash -lc "rm -rf /var/tmp/ai-stack-windows-test-root && mkdir -p /var/tmp/ai-stack-windows-test-root/{home,temp} && chmod -R 0777 /var/tmp/ai-stack-windows-test-root"
+          $testRoot = "\\wsl.localhost\Ubuntu-24.04\var\tmp\ai-stack-windows-test-root"
           $testHome = Join-Path $testRoot "home"
           $testTemp = Join-Path $testRoot "temp"
           foreach ($path in @($testRoot, $testHome, $testTemp)) {
@@ -99,8 +99,8 @@ jobs:
       - name: Archive backend lib tests with native temp
         shell: pwsh
         run: |
-          $archive = Join-Path $env:RUNNER_TEMP "cc-switch-lib-tests.tar.zst"
-          $extractDir = Join-Path $env:RUNNER_TEMP "cc-switch-lib-tests"
+          $archive = Join-Path $env:RUNNER_TEMP "ai-stack-lib-tests.tar.zst"
+          $extractDir = Join-Path $env:RUNNER_TEMP "ai-stack-lib-tests"
           # --extract-to requires an existing directory
           New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
           cargo nextest archive --lib --manifest-path src-tauri/Cargo.toml --archive-file $archive

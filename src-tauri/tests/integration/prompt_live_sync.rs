@@ -1,5 +1,5 @@
 use crate::support::{create_test_state, ensure_test_home, reset_test_fs, test_mutex};
-use cc_switch_lib::{update_settings, AppSettings, AppType, Prompt, PromptService};
+use ai_stack_lib::{update_settings, AppSettings, AppType, Prompt, PromptService};
 use std::fs;
 
 #[test]

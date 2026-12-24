@@ -16,7 +16,7 @@ describe("mcodeProviderPresets", () => {
   it("prefills unique keys without Pi's cc-switch- prefix", () => {
     const keys = mcodeProviderPresets.map((preset) => preset.providerKey);
     for (const key of keys) {
-      expect(key).not.toMatch(/^cc-switch-/);
+      expect(key).not.toMatch(/^ai-stack-/);
       expect(key).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     }
     expect(new Set(keys).size).toBe(keys.length);

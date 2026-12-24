@@ -100,7 +100,7 @@ const baseConfig: WebDavSyncSettings = {
   baseUrl: "https://dav.example.com/dav/",
   username: "alice",
   password: "secret",
-  remoteRoot: "cc-switch-sync",
+  remoteRoot: "ai-stack-sync",
   profile: "default",
   autoSync: false,
   status: {},
@@ -113,7 +113,7 @@ const baseS3Config: S3SyncSettings = {
   accessKeyId: "AKIDEXAMPLE",
   secretAccessKey: "s3-secret",
   endpoint: "",
-  remoteRoot: "cc-switch-sync",
+  remoteRoot: "ai-stack-sync",
   profile: "default",
   autoSync: false,
   status: {},
@@ -623,7 +623,7 @@ describe("WebdavSyncSection", () => {
       );
     });
 
-    fireEvent.change(screen.getByPlaceholderText("cc-switch-sync"), {
+    fireEvent.change(screen.getByPlaceholderText("ai-stack-sync"), {
       target: { value: "new-root" },
     });
     fireEvent.click(
@@ -776,7 +776,7 @@ describe("WebdavSyncSection", () => {
       bucket: "cc-switch",
       accessKeyId: "key",
       secretAccessKey: "secret",
-      remoteRoot: "cc-switch-sync",
+      remoteRoot: "ai-stack-sync",
       profile: "default",
       status: {},
     };
@@ -920,7 +920,7 @@ describe("WebdavSyncSection", () => {
         compatible: true,
         artifacts: ["db.sql", "skills.zip"],
         layout: "current",
-        remotePath: "/cc-switch-sync/v2/db-v6/default",
+        remotePath: "/ai-stack-sync/v2/db-v6/default",
         encrypted: true,
         encryptionStatus: "key_mismatch",
       });
@@ -954,7 +954,7 @@ describe("WebdavSyncSection", () => {
         compatible: true,
         artifacts: ["db.sql", "skills.zip"],
         layout: "current",
-        remotePath: "/cc-switch-sync/v2/db-v6/default",
+        remotePath: "/ai-stack-sync/v2/db-v6/default",
         encrypted: true,
         encryptionStatus: "missing_key",
       });
@@ -993,7 +993,7 @@ describe("WebdavSyncSection", () => {
         compatible: true,
         artifacts: ["db.sql", "skills.zip"],
         layout: "current",
-        remotePath: "my-bucket/cc-switch-sync/v2/db-v6/default",
+        remotePath: "my-bucket/ai-stack-sync/v2/db-v6/default",
         encrypted: true,
         encryptionStatus: "key_mismatch",
       });
@@ -1025,7 +1025,7 @@ describe("WebdavSyncSection", () => {
         compatible: true,
         artifacts: ["db.sql", "skills.zip"],
         layout: "current",
-        remotePath: "/cc-switch-sync/v2/db-v6/default",
+        remotePath: "/ai-stack-sync/v2/db-v6/default",
         encrypted: true,
         encryptionStatus: "missing_key",
       });

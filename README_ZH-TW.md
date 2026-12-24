@@ -477,7 +477,7 @@ Claude Code 不受影響：聚合模型的變更會立即生效。
 
 你可以在工具本身或手動編輯設定檔來變更這些共用設定。你也可以在 CC Switch 中編輯任一供應商：編輯器會顯示「切換到此供應商後設定檔的樣子」。儲存時，關鍵欄位會存入該供應商，其餘所有變更則寫入設定檔，並適用於每個供應商。
 
-因此舊有的「通用設定片段」已不再需要，其按鈕也已移除。升級前在片段中的設定，早在你切換時就已寫入設定檔，所以會保留下來。CC Switch 在第一次改寫每個設定檔之前，也會把原始檔案備份到 `~/.cc-switch/backups/live-first-write/`。
+因此舊有的「通用設定片段」已不再需要，其按鈕也已移除。升級前在片段中的設定，早在你切換時就已寫入設定檔，所以會保留下來。CC Switch 在第一次改寫每個設定檔之前，也會把原始檔案備份到 `~/.ai-stack/backups/live-first-write/`。
 
 </details>
 
@@ -540,15 +540,15 @@ CC Switch 遵循「最小侵入」的設計原則——即使你解除安裝本�
 <details>
 <summary><strong>我的資料存放在哪裡？</strong></summary>
 
-預設情況下，所有資料都存放在你使用者主目錄下的 `.cc-switch` 資料夾（Windows 上為 `C:\Users\<user>\.cc-switch`）：
+預設情況下，所有資料都存放在你使用者主目錄下的 `.ai-stack` 資料夾（Windows 上為 `C:\Users\<user>\.ai-stack`）：
 
-- **資料庫**：`cc-switch.db`（SQLite——供應商、MCP、提示詞、Skills、專案、用量記錄等）
+- **資料庫**：`ai-stack.db`（SQLite——供應商、MCP、提示詞、Skills、專案、用量記錄等）
 - **本機設定**：`settings.json`（裝置層級的設定，例如各工具的設定目錄、備份策略與雲端同步連線資訊）
 - **備份**：`backups/`（預設每 24 小時自動備份一次，保留最近 10 份；可在「設定 → 資料 → 備份與還原」中調整；其下的「其他備份」會列出其他所有備份的位置與大小，可依類別清理）
 - **Skills**：`skills/`（可在設定中改為 `~/.agents/skills`），預設透過符號連結同步到各工具，失敗時退回複製
 - **Skill 備份**：`skill-backups/`（在解除安裝或更新 Skill 之前自動建立，保留最近 20 份）
 - **OAuth 登入憑證**：`copilot_auth.json`、`codex_oauth_auth.json`、`xai_oauth_auth.json`
-- **日誌**：`logs/cc-switch.log` 與 `crash.log`——回報問題時請附上
+- **日誌**：`logs/ai-stack.log` 與 `crash.log`——回報問題時請附上
 - **裝置狀態**：`live-state.json`（各工具目前處於直連、路由或聚合模式，以及最後寫入的內容）、`codex-login-stash.json`（切換到第三方供應商時暫存起來的 Codex 官方登入，切換回官方供應商時會還原）
 - **原始設定檔**：`backups/live-first-write/`（CC Switch 第一次改寫之前各工具設定檔的原樣）
 
@@ -570,7 +570,7 @@ CC Switch 不會自動偵測 WSL。請在「設定 → 應用設定」中，把�
 
 CC Switch 本身只以需要圖形介面的桌面應用程式形式發行（系統需求請見[下載與安裝](#下載與安裝)）。對於伺服器、SSH 連線或沒有桌面環境的機器，我們建議使用社群維護的 **[CC Switch CLI](https://github.com/SaladDay/cc-switch-cli)**：它同時提供互動式終端機介面（TUI）與命令列模式，支援 Claude Code、Codex、Gemini CLI、OpenCode、OpenClaw、Hermes 與 Pi，並可透過 Homebrew（`brew install cc-switch-cli`）或安裝指令碼安裝。
 
-預設情況下，CC Switch CLI 與桌面應用程式共用 `~/.cc-switch` 資料目錄，並相容桌面應用程式的 WebDAV 同步。這兩個專案是分開發布的，CLI 支援的資料庫版本有時會落後於桌面應用程式；若你看到「資料庫版本過新」的訊息，請升級 CLI，或等待它跟上。
+預設情況下，CC Switch CLI 與桌面應用程式共用 `~/.ai-stack` 資料目錄，並相容桌面應用程式的 WebDAV 同步。這兩個專案是分開發布的，CLI 支援的資料庫版本有時會落後於桌面應用程式；若你看到「資料庫版本過新」的訊息，請升級 CLI，或等待它跟上。
 
 </details>
 

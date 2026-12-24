@@ -328,7 +328,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     category: "aggregator",
     partnerPromotionKey: "tokenplus",
     icon: "tokenplus",
-    providerKey: "cc-switch-tokenplus",
+    providerKey: "ai-stack-tokenplus",
     settingsConfig: {
       name: "TokenPlus",
       baseUrl: "https://api.tokenplus.cn/v1",
@@ -359,7 +359,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "kimi",
     planKey: "payg",
     regionKey: "cn",
-    providerKey: "cc-switch-kimi",
+    providerKey: "ai-stack-kimi",
     websiteUrl:
       "https://platform.kimi.com?track_id=track-7cf2b91dcde043eda6ef9a95951a042c&aff=cc-switch",
     apiKeyUrl: "https://platform.kimi.com/console/api-keys?aff=cc-switch",
@@ -382,7 +382,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "kimi",
     planKey: "payg",
     regionKey: "intl",
-    providerKey: "cc-switch-kimi-global",
+    providerKey: "ai-stack-kimi-global",
     websiteUrl:
       "https://platform.kimi.ai?track_id=track-674ed6e2af924a5682a87421f7cf753a&aff=cc-switch",
     apiKeyUrl: "https://platform.kimi.ai/console/api-keys?aff=cc-switch",
@@ -403,7 +403,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "kimi",
     planKey: "coding",
     regionKey: "cn",
-    providerKey: "cc-switch-kimi-for-coding",
+    providerKey: "ai-stack-kimi-for-coding",
     websiteUrl: "https://www.kimi.com/code/?aff=cc-switch",
     apiKeyUrl: "https://platform.kimi.com/console/api-keys?aff=cc-switch",
     settingsConfig: {
@@ -424,7 +424,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "kimi",
     planKey: "coding",
     regionKey: "intl",
-    providerKey: "cc-switch-kimi-for-coding-global",
+    providerKey: "ai-stack-kimi-for-coding-global",
     websiteUrl: "https://www.kimi.ai/code?aff=cc-switch",
     apiKeyUrl: "https://www.kimi.ai/code?aff=cc-switch",
     settingsConfig: {
@@ -440,7 +440,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "PackyCode",
-    providerKey: "cc-switch-packy-code",
+    providerKey: "ai-stack-packy-code",
     websiteUrl: "https://www.packyapi.net",
     apiKeyUrl: "https://www.packyapi.net/register?aff=cc-switch",
     settingsConfig: {
@@ -457,7 +457,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "APINebula",
-    providerKey: "cc-switch-apinebula",
+    providerKey: "ai-stack-apinebula",
     websiteUrl: "https://apinebula.cc",
     apiKeyUrl: "https://apinebula.cc/VjM74M",
     settingsConfig: {
@@ -474,7 +474,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AICodeMirror",
-    providerKey: "cc-switch-aicode-mirror",
+    providerKey: "ai-stack-aicode-mirror",
     websiteUrl: "https://www.aicodemirror.net",
     apiKeyUrl: "https://www.aicodemirror.net/register?invitecode=9915W3",
     settingsConfig: {
@@ -492,7 +492,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "hao.ai",
-    providerKey: "cc-switch-hao-ai",
+    providerKey: "ai-stack-hao-ai",
     websiteUrl: "https://hao.ai",
     apiKeyUrl: "https://hao.ai/invite/DTBZS3OR",
     settingsConfig: {
@@ -516,7 +516,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "StringAI",
-    providerKey: "cc-switch-string-ai",
+    providerKey: "ai-stack-string-ai",
     websiteUrl: "https://www.string.ink",
     apiKeyUrl: "https://www.string.ink/register?ref=661AE533A60AF110",
     settingsConfig: {
@@ -533,7 +533,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "FennoAI",
-    providerKey: "cc-switch-fenno-ai",
+    providerKey: "ai-stack-fenno-ai",
     websiteUrl: "https://api.fenno.ai",
     apiKeyUrl:
       "https://api.fenno.ai/register?redirect=/purchase?tab=subscription%26group=16&aff=P9MR3D3PLCNL",
@@ -551,7 +551,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "RunAPI",
-    providerKey: "cc-switch-run-api",
+    providerKey: "ai-stack-run-api",
     websiteUrl: "https://runapi.site",
     apiKeyUrl: "https://runapi.site/register?aff=iOKB",
     settingsConfig: {
@@ -568,7 +568,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "OpenModel",
-    providerKey: "cc-switch-open-model",
+    providerKey: "ai-stack-open-model",
     websiteUrl: "https://www.openmodel.ai",
     apiKeyUrl: "https://www.openmodel.ai?ref=cc-switch",
     settingsConfig: {
@@ -585,7 +585,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "GrooRoute Pro",
-    providerKey: "cc-switch-grooroute-pro",
+    providerKey: "ai-stack-grooroute-pro",
     websiteUrl: "https://grooroute.pro",
     apiKeyUrl: "https://grooroute.pro/sign-up?aff=qqm9",
     settingsConfig: {
@@ -602,7 +602,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "BuyToken",
-    providerKey: "cc-switch-buytoken",
+    providerKey: "ai-stack-buytoken",
     websiteUrl: "https://buytoken.work",
     apiKeyUrl: "https://buytoken.work/sign-up?aff=cc-switch",
     settingsConfig: {
@@ -620,7 +620,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "TokenFactory",
     nameKey: "providerForm.presets.tokenfactory",
-    providerKey: "cc-switch-tokenfactory",
+    providerKey: "ai-stack-tokenfactory",
     websiteUrl: "https://tokenfactory.cn",
     apiKeyUrl: "https://console.tokenfactory.cn/login",
     settingsConfig: {
@@ -672,7 +672,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   // 有、国际 team 部署未实测，与 Codex 侧不声明 codexChatReasoning 同理
   {
     name: "FluxA Token Plan",
-    providerKey: "cc-switch-fluxa-token-plan",
+    providerKey: "ai-stack-fluxa-token-plan",
     websiteUrl: "https://agentmarket.fluxapay.xyz/",
     apiKeyUrl: "https://agentmarket.fluxapay.xyz/marketplace/tokenplans",
     settingsConfig: {
@@ -701,7 +701,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "SudoCode.chat",
     family: "sudocode",
-    providerKey: "cc-switch-sudo-code-chat",
+    providerKey: "ai-stack-sudo-code-chat",
     websiteUrl: "https://sudocode.chat",
     apiKeyUrl: "https://links.sudocode.chat/cc-switch-app",
     settingsConfig: {
@@ -726,7 +726,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "SudoCode.us",
     family: "sudocode",
-    providerKey: "cc-switch-sudo-code-us",
+    providerKey: "ai-stack-sudo-code-us",
     websiteUrl: "https://sudocode.us",
     apiKeyUrl: "https://sudocode.us",
     settingsConfig: {
@@ -748,7 +748,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AIGoCode",
-    providerKey: "cc-switch-aigo-code",
+    providerKey: "ai-stack-aigo-code",
     websiteUrl: "https://aigocode.net",
     apiKeyUrl: "https://aigocode.net/invite/CC-SWITCH",
     settingsConfig: {
@@ -767,7 +767,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Qiniu",
     nameKey: "providerForm.presets.qiniu",
-    providerKey: "cc-switch-qiniu",
+    providerKey: "ai-stack-qiniu",
     websiteUrl: "https://s.qiniu.com/nMvAvy",
     apiKeyUrl: "https://s.qiniu.com/nMvAvy",
     settingsConfig: {
@@ -791,7 +791,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AICoding",
-    providerKey: "cc-switch-aicoding",
+    providerKey: "ai-stack-aicoding",
     websiteUrl: "https://aicoding.inc",
     apiKeyUrl: "https://aicoding.inc/i/CCSWITCH",
     settingsConfig: {
@@ -809,7 +809,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "SubRouter",
-    providerKey: "cc-switch-sub-router",
+    providerKey: "ai-stack-sub-router",
     websiteUrl: "https://subrouter.ai",
     apiKeyUrl: "https://subrouter.ai/register?aff=l3ri",
     settingsConfig: {
@@ -826,7 +826,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "OspreyAI",
-    providerKey: "cc-switch-ospreyai",
+    providerKey: "ai-stack-ospreyai",
     websiteUrl: "https://open.ospreyai.cn",
     apiKeyUrl: "https://open.ospreyai.cn",
     settingsConfig: {
@@ -844,7 +844,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Shengsuanyun",
     nameKey: "providerForm.presets.shengsuanyun",
-    providerKey: "cc-switch-shengsuanyun",
+    providerKey: "ai-stack-shengsuanyun",
     websiteUrl: "https://www.shengsuanyun.com/?from=CH_4HHXMRYF",
     apiKeyUrl: "https://www.shengsuanyun.com/?from=CH_4HHXMRYF",
     settingsConfig: {
@@ -861,7 +861,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "88API",
-    providerKey: "cc-switch-88api",
+    providerKey: "ai-stack-88api",
     websiteUrl: "https://88api.net",
     apiKeyUrl: "https://88api.net/sign-up?aff=HSGY",
     settingsConfig: {
@@ -878,7 +878,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "APIKEY.FUN",
-    providerKey: "cc-switch-apikey-fun",
+    providerKey: "ai-stack-apikey-fun",
     websiteUrl: "https://apikey.fan",
     apiKeyUrl: "https://apikey.fan/register?aff=CCSwitch",
     settingsConfig: {
@@ -895,7 +895,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "9527CODE",
-    providerKey: "cc-switch-9527-code",
+    providerKey: "ai-stack-9527-code",
     websiteUrl: "https://9527code.fun/register?channel=ccs",
     apiKeyUrl: "https://9527code.fun/register?channel=ccs",
     settingsConfig: {
@@ -912,7 +912,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Code0",
-    providerKey: "cc-switch-code0",
+    providerKey: "ai-stack-code0",
     websiteUrl: "https://code0.ai",
     apiKeyUrl: "https://code0.ai/agent/register/B2XHxGjGmRvqgznY",
     settingsConfig: {
@@ -927,7 +927,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "TeamoRouter",
-    providerKey: "cc-switch-teamo-router",
+    providerKey: "ai-stack-teamo-router",
     websiteUrl: "https://teamorouter.com",
     apiKeyUrl:
       "https://teamorouter.com/?utm_source=cc_switch&utm_medium=referral&utm_campaign=ai_directory",
@@ -951,7 +951,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "TeamoRouter Claude",
-    providerKey: "cc-switch-teamo-router-claude",
+    providerKey: "ai-stack-teamo-router-claude",
     websiteUrl: "https://teamorouter.com",
     apiKeyUrl:
       "https://teamorouter.com/?utm_source=cc_switch&utm_medium=referral&utm_campaign=ai_directory",
@@ -969,7 +969,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "PPIO",
-    providerKey: "cc-switch-ppio",
+    providerKey: "ai-stack-ppio",
     websiteUrl: "https://ppio.com",
     apiKeyUrl: "https://ppio.com/activity/ccswitch",
     settingsConfig: {
@@ -1000,7 +1000,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "ClaudeCN",
-    providerKey: "cc-switch-claude-cn",
+    providerKey: "ai-stack-claude-cn",
     websiteUrl: "https://claudecn.top",
     apiKeyUrl: "https://claudecn.ai/register?aff=HEL9",
     settingsConfig: {
@@ -1019,7 +1019,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "火山 Agent Plan",
     family: "volcengine",
     planKey: "agentPlan",
-    providerKey: "cc-switch-agentplan",
+    providerKey: "ai-stack-agentplan",
     websiteUrl:
       "https://www.volcengine.com/activity/agentplan?ac=MMAP8JTTCAQ2&rc=6J6FV5N2&utm_source=OWO&utm_medium=devrel-1&utm_campaign=hw&utm_term=ccswitch&utm_content=hw",
     apiKeyUrl:
@@ -1041,7 +1041,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "火山 Coding Plan",
     family: "volcengine",
     planKey: "codingPlan",
-    providerKey: "cc-switch-codingplan",
+    providerKey: "ai-stack-codingplan",
     websiteUrl:
       "https://www.volcengine.com/activity/codingplan?ac=MMAP8JTTCAQ2&rc=6J6FV5N2&utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch",
     apiKeyUrl:
@@ -1061,7 +1061,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "BytePlus",
-    providerKey: "cc-switch-byte-plus",
+    providerKey: "ai-stack-byte-plus",
     websiteUrl:
       "https://www.byteplus.com/en/product/modelark?utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch",
     apiKeyUrl:
@@ -1084,7 +1084,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "volcengine",
     planKey: "payg",
     nameKey: "providerForm.presets.doubaoseed",
-    providerKey: "cc-switch-dou-bao-seed",
+    providerKey: "ai-stack-dou-bao-seed",
     websiteUrl:
       "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey?apikey=%7B%7D&utm_campaign=hw&utm_content=ccswitch&utm_medium=devrel_tool_web&utm_source=OWO&utm_term=ccswitch",
     apiKeyUrl:
@@ -1108,7 +1108,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "A6API",
-    providerKey: "cc-switch-a6-api",
+    providerKey: "ai-stack-a6-api",
     websiteUrl: "https://www.a6api.vip",
     apiKeyUrl: "https://a6api.vip/register?aff=AqNr",
     settingsConfig: {
@@ -1125,7 +1125,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "CCSub",
-    providerKey: "cc-switch-ccsub",
+    providerKey: "ai-stack-ccsub",
     websiteUrl: "https://www.ccsub.net",
     apiKeyUrl: "https://www.ccsub.net/register?ref=Y6Z8DXEA",
     settingsConfig: {
@@ -1147,7 +1147,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "SSSAiCode",
-    providerKey: "cc-switch-sssai-code",
+    providerKey: "ai-stack-sssai-code",
     websiteUrl: "https://sssaicodeapi.com",
     apiKeyUrl: "https://sssaicodeapi.com/register?ref=DCP0SM",
     settingsConfig: {
@@ -1165,7 +1165,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "SoleAPI",
-    providerKey: "cc-switch-sole-api",
+    providerKey: "ai-stack-sole-api",
     websiteUrl: "https://soleapi.com",
     apiKeyUrl: "https://soleapi.com/r/ccswitch",
     settingsConfig: {
@@ -1192,7 +1192,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Micu",
-    providerKey: "cc-switch-micu",
+    providerKey: "ai-stack-micu",
     websiteUrl: "https://www.micuapi.ai",
     apiKeyUrl: "https://www.micuapi.ai/register?aff=aOYQ",
     settingsConfig: {
@@ -1210,7 +1210,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "RightCode",
-    providerKey: "cc-switch-right-code",
+    providerKey: "ai-stack-right-code",
     websiteUrl: "https://www.rightapi.ai",
     apiKeyUrl: "https://www.rightapi.ai/register?aff=CCSWITCH",
     settingsConfig: {
@@ -1226,7 +1226,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Cubence",
-    providerKey: "cc-switch-cubence",
+    providerKey: "ai-stack-cubence",
     websiteUrl: "https://cubence.com",
     apiKeyUrl: "https://cubence.com/signup?code=CCSWITCH&source=ccs",
     settingsConfig: {
@@ -1244,7 +1244,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "CrazyRouter",
-    providerKey: "cc-switch-crazy-router",
+    providerKey: "ai-stack-crazy-router",
     websiteUrl: "https://www.crazyrouter.com",
     apiKeyUrl: "https://www.crazyrouter.com/register?aff=OZcm&ref=cc-switch",
     settingsConfig: {
@@ -1262,7 +1262,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "DMXAPI",
-    providerKey: "cc-switch-dmxapi",
+    providerKey: "ai-stack-dmxapi",
     websiteUrl: "https://www.dmxapi.cn",
     apiKeyUrl: "https://www.dmxapi.cn",
     settingsConfig: {
@@ -1279,7 +1279,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Modelflare",
-    providerKey: "cc-switch-modelflare",
+    providerKey: "ai-stack-modelflare",
     websiteUrl: "https://modelflare.dev",
     apiKeyUrl:
       "https://modelflare.dev/sign-up?utm_medium=referral&utm_source=ccswitch",
@@ -1299,7 +1299,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AllTokens",
-    providerKey: "cc-switch-alltokens",
+    providerKey: "ai-stack-alltokens",
     websiteUrl: "https://alltokens.cc",
     apiKeyUrl: "https://alltokens.cc/register",
     // Sub2API 网关：Key 绑定单个分组，须用 GPT 分组的 Key；GPT 账号池原生走
@@ -1318,7 +1318,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AllTokens SI",
-    providerKey: "cc-switch-alltokens-si",
+    providerKey: "ai-stack-alltokens-si",
     websiteUrl: "https://alltokens.si",
     // 站点关闭了个人注册（/api/status 的 register_enabled=false），只能企业注册
     apiKeyUrl: "https://alltokens.si/enterprise-register",
@@ -1341,7 +1341,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "APIONE",
-    providerKey: "cc-switch-apione",
+    providerKey: "ai-stack-apione",
     websiteUrl: "https://apione.ai",
     apiKeyUrl: "https://apione.ai/zh?source=ccswitch",
     // 文档 apione.ai/docs/guides/codex.md：base_url=https://api.apione.ai/v1、wire_api=responses；
@@ -1360,7 +1360,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "FastAIToken",
-    providerKey: "cc-switch-fastaitoken",
+    providerKey: "ai-stack-fastaitoken",
     websiteUrl: "https://www.fastaitoken.com",
     apiKeyUrl: "https://www.fastaitoken.com/register?promo=CC-SWITCH&utm=ccs",
     // Sub2API 网关：Key 绑定分组，GPT 要用 OpenAI 分组的 Key（docs.fastaitoken.com/docs/api-manual）；
@@ -1379,7 +1379,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Amux",
-    providerKey: "cc-switch-amux",
+    providerKey: "ai-stack-amux",
     websiteUrl: "https://amux.ai",
     apiKeyUrl: "https://amux.ai",
     settingsConfig: {
@@ -1394,7 +1394,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AtlasCloud",
-    providerKey: "cc-switch-atlas-cloud",
+    providerKey: "ai-stack-atlas-cloud",
     websiteUrl: "https://www.atlascloud.ai/console/coding-plan",
     apiKeyUrl: "https://www.atlascloud.ai/console/coding-plan",
     settingsConfig: {
@@ -1413,7 +1413,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Soshow",
-    providerKey: "cc-switch-soshow",
+    providerKey: "ai-stack-soshow",
     websiteUrl: "https://aimarket.so-show.com",
     apiKeyUrl: "https://aimarket.so-show.com/workbench/access-key",
     settingsConfig: {
@@ -1435,7 +1435,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "DeepSeek",
-    providerKey: "cc-switch-deep-seek",
+    providerKey: "ai-stack-deep-seek",
     websiteUrl: "https://platform.deepseek.com",
     apiKeyUrl: "https://platform.deepseek.com/api_keys",
     settingsConfig: {
@@ -1458,7 +1458,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "Zhipu GLM",
     family: "zhipu",
     regionKey: "cn",
-    providerKey: "cc-switch-zhipu-glm",
+    providerKey: "ai-stack-zhipu-glm",
     websiteUrl: "https://open.bigmodel.cn",
     apiKeyUrl: "https://www.bigmodel.cn/claude-code",
     settingsConfig: {
@@ -1476,7 +1476,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "Zhipu GLM en",
     family: "zhipu",
     regionKey: "intl",
-    providerKey: "cc-switch-zhipu-glm-en",
+    providerKey: "ai-stack-zhipu-glm-en",
     websiteUrl: "https://z.ai",
     apiKeyUrl: "https://z.ai/subscribe",
     settingsConfig: {
@@ -1494,7 +1494,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "千问AI平台",
     family: "qianwen",
     planKey: "payg",
-    providerKey: "cc-switch-qianwenai",
+    providerKey: "ai-stack-qianwenai",
     websiteUrl: "https://platform.qianwenai.com/?utm_content=g_20000002971",
     apiKeyUrl:
       "https://platform.qianwenai.com/home/api-keys?utm_content=g_20000002972",
@@ -1520,7 +1520,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "千问AI平台 Token Plan",
     family: "qianwen",
     planKey: "tokenPlan",
-    providerKey: "cc-switch-qianwenai-token-plan",
+    providerKey: "ai-stack-qianwenai-token-plan",
     websiteUrl:
       "https://platform.qianwenai.com/pricing/token-plan?utm_content=g_20000002977",
     apiKeyUrl:
@@ -1552,7 +1552,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "QwenCloud",
     family: "qwencloud",
     planKey: "payg",
-    providerKey: "cc-switch-qwencloud",
+    providerKey: "ai-stack-qwencloud",
     websiteUrl: "https://home.qwencloud.com/?utm_content=g_20000002974",
     apiKeyUrl: "https://home.qwencloud.com/api-keys?utm_content=g_20000002975",
     settingsConfig: {
@@ -1571,7 +1571,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "QwenCloud For Coding",
     family: "qwencloud",
     planKey: "coding",
-    providerKey: "cc-switch-qwencloud-coding",
+    providerKey: "ai-stack-qwencloud-coding",
     websiteUrl: "https://www.qwencloud.com",
     apiKeyUrl: "https://home.qwencloud.com/api-keys",
     settingsConfig: {
@@ -1595,7 +1595,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "QwenCloud Token Plan",
     family: "qwencloud",
     planKey: "tokenPlan",
-    providerKey: "cc-switch-qwencloud-token-plan",
+    providerKey: "ai-stack-qwencloud-token-plan",
     websiteUrl:
       "https://www.qwencloud.com/pricing/token-plan?utm_content=g_20000002980",
     apiKeyUrl: "https://home.qwencloud.com/api-keys?utm_content=g_20000002981",
@@ -1614,7 +1614,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "StepFun",
     family: "stepfun",
     regionKey: "cn",
-    providerKey: "cc-switch-step-fun",
+    providerKey: "ai-stack-step-fun",
     websiteUrl: "https://platform.stepfun.com/step-plan",
     apiKeyUrl: "https://platform.stepfun.com/interface-key",
     settingsConfig: {
@@ -1632,7 +1632,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "StepFun en",
     family: "stepfun",
     regionKey: "intl",
-    providerKey: "cc-switch-step-fun-en",
+    providerKey: "ai-stack-step-fun-en",
     websiteUrl: "https://platform.stepfun.ai/step-plan",
     apiKeyUrl: "https://platform.stepfun.ai/interface-key",
     settingsConfig: {
@@ -1648,7 +1648,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "StepFun Step Plan",
-    providerKey: "cc-switch-step-fun-step-plan",
+    providerKey: "ai-stack-step-fun-step-plan",
     websiteUrl: "https://platform.stepfun.com/docs/zh/step-plan/overview",
     apiKeyUrl: "https://platform.stepfun.com/interface-key",
     settingsConfig: {
@@ -1670,7 +1670,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "ModelScope",
-    providerKey: "cc-switch-model-scope",
+    providerKey: "ai-stack-model-scope",
     websiteUrl: "https://modelscope.cn",
     apiKeyUrl: "https://modelscope.cn/my/myaccesstoken",
     settingsConfig: {
@@ -1692,7 +1692,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "StreamLake",
     family: "streamlake",
     regionKey: "cn",
-    providerKey: "cc-switch-streamlake",
+    providerKey: "ai-stack-streamlake",
     websiteUrl: "https://www.streamlake.com",
     apiKeyUrl:
       "https://console.streamlake.com/console/wanqing/api-key?channel=ccswitch",
@@ -1710,7 +1710,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "StreamLake en",
     family: "streamlake",
     regionKey: "intl",
-    providerKey: "cc-switch-kat-coder",
+    providerKey: "ai-stack-kat-coder",
     websiteUrl: "https://console.streamlake.ai",
     apiKeyUrl: "https://console.streamlake.ai/console/api-key?channel=ccswitch",
     settingsConfig: {
@@ -1725,7 +1725,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Longcat",
-    providerKey: "cc-switch-longcat",
+    providerKey: "ai-stack-longcat",
     websiteUrl: "https://longcat.chat/platform",
     apiKeyUrl: "https://longcat.chat/platform/api_keys",
     settingsConfig: {
@@ -1756,7 +1756,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "XingChenAGI",
-    providerKey: "cc-switch-xingchenagi",
+    providerKey: "ai-stack-xingchenagi",
     websiteUrl: "https://www.teleai.com.cn",
     apiKeyUrl:
       "https://console.teleai.com.cn/model-service-web/system-management/api-key",
@@ -1779,7 +1779,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "minimax",
     planKey: "tokenPlan",
     regionKey: "cn",
-    providerKey: "cc-switch-mini-max",
+    providerKey: "ai-stack-mini-max",
     websiteUrl: "https://platform.minimax.cn",
     apiKeyUrl: "https://platform.minimax.cn/subscribe/token-plan",
     settingsConfig: {
@@ -1802,7 +1802,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "minimax",
     planKey: "tokenPlan",
     regionKey: "intl",
-    providerKey: "cc-switch-mini-max-en",
+    providerKey: "ai-stack-mini-max-en",
     websiteUrl: "https://platform.minimax.io",
     apiKeyUrl: "https://platform.minimax.io/subscribe/coding-plan",
     settingsConfig: {
@@ -1825,7 +1825,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "minimax",
     planKey: "payg",
     regionKey: "cn",
-    providerKey: "cc-switch-mini-max-payg",
+    providerKey: "ai-stack-mini-max-payg",
     websiteUrl: "https://platform.minimax.cn",
     apiKeyUrl:
       "https://platform.minimax.cn/user-center/basic-information/interface-key",
@@ -1849,7 +1849,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "minimax",
     planKey: "payg",
     regionKey: "intl",
-    providerKey: "cc-switch-mini-max-en-payg",
+    providerKey: "ai-stack-mini-max-en-payg",
     websiteUrl: "https://platform.minimax.io",
     apiKeyUrl:
       "https://platform.minimax.io/user-center/basic-information/interface-key",
@@ -1870,7 +1870,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "BaiLing",
-    providerKey: "cc-switch-bai-ling",
+    providerKey: "ai-stack-bai-ling",
     websiteUrl: "https://developer.ant-ling.com/zh-CN/docs/",
     apiKeyUrl: "https://chat.ant-ling.com/open",
     settingsConfig: {
@@ -1891,7 +1891,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "Xiaomi MiMo",
     family: "xiaomi-mimo",
     planKey: "payg",
-    providerKey: "cc-switch-xiaomi-mi-mo",
+    providerKey: "ai-stack-xiaomi-mi-mo",
     websiteUrl: "https://platform.xiaomimimo.com",
     apiKeyUrl: "https://platform.xiaomimimo.com/#/console/api-keys",
     settingsConfig: {
@@ -1924,7 +1924,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     name: "Xiaomi MiMo Token Plan (China)",
     family: "xiaomi-mimo",
     planKey: "tokenPlan",
-    providerKey: "cc-switch-xiaomi-mi-mo-token-plan-china",
+    providerKey: "ai-stack-xiaomi-mi-mo-token-plan-china",
     websiteUrl: "https://platform.xiaomimimo.com/#/token-plan",
     apiKeyUrl: "https://platform.xiaomimimo.com/#/console/plan-manage",
     settingsConfig: {
@@ -1949,7 +1949,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "OpenCode Go",
-    providerKey: "cc-switch-open-code-go",
+    providerKey: "ai-stack-open-code-go",
     websiteUrl: "https://opencode.ai/go",
     apiKeyUrl: "https://opencode.ai/go",
     settingsConfig: {
@@ -2007,7 +2007,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AiHubMix",
-    providerKey: "cc-switch-ai-hub-mix",
+    providerKey: "ai-stack-ai-hub-mix",
     websiteUrl: "https://aihubmix.com",
     apiKeyUrl: "https://aihubmix.com",
     settingsConfig: {
@@ -2032,7 +2032,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Genesis",
-    providerKey: "cc-switch-genesis",
+    providerKey: "ai-stack-genesis",
     websiteUrl: "https://genesis.moi.matrixorigin.cn/taas/",
     apiKeyUrl: "https://uc.moi.matrixorigin.cn/account/credentials?app=genesis",
     // 矩阵起源 TaaS 走 Chat Completions，Pi 1.2.0 实测 kimi-k3 可用。Kimi Code /
@@ -2054,7 +2054,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "CherryIN",
-    providerKey: "cc-switch-cherry-in",
+    providerKey: "ai-stack-cherry-in",
     websiteUrl: "https://open.cherryin.ai",
     apiKeyUrl: "https://open.cherryin.ai/console/token",
     settingsConfig: {
@@ -2069,7 +2069,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "OpenRouter",
-    providerKey: "cc-switch-open-router",
+    providerKey: "ai-stack-open-router",
     websiteUrl: "https://openrouter.ai",
     apiKeyUrl: "https://openrouter.ai/keys",
     settingsConfig: {
@@ -2098,7 +2098,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "TheRouter",
-    providerKey: "cc-switch-the-router",
+    providerKey: "ai-stack-the-router",
     websiteUrl: "https://therouter.ai",
     apiKeyUrl: "https://dashboard.therouter.ai",
     settingsConfig: {
@@ -2133,7 +2133,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Baseten",
     // Pi 运行时内置了 baseten，用 cc-switch- 前缀避免同名遮蔽内置定义
-    providerKey: "cc-switch-baseten",
+    providerKey: "ai-stack-baseten",
     websiteUrl: "https://www.baseten.co",
     apiKeyUrl: "https://app.baseten.co/settings/api_keys",
     settingsConfig: {
@@ -2179,7 +2179,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Novita AI",
-    providerKey: "cc-switch-novita-ai",
+    providerKey: "ai-stack-novita-ai",
     websiteUrl: "https://novita.ai",
     apiKeyUrl: "https://novita.ai",
     settingsConfig: {
@@ -2207,7 +2207,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Nvidia",
-    providerKey: "cc-switch-nvidia",
+    providerKey: "ai-stack-nvidia",
     websiteUrl: "https://build.nvidia.com",
     apiKeyUrl: "https://build.nvidia.com/settings/api-keys",
     settingsConfig: {
@@ -2231,7 +2231,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     // Pi 运行时没有内置 Ollama provider（pi-mono models.generated.ts 搜不到），
     // 不违反「勿写内置节点」契约
     name: "Ollama Cloud",
-    providerKey: "cc-switch-ollama-cloud",
+    providerKey: "ai-stack-ollama-cloud",
     websiteUrl: "https://ollama.com",
     apiKeyUrl: "https://ollama.com/settings/keys",
     settingsConfig: {
@@ -2264,7 +2264,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     // Pi 运行时没有内置本机 Ollama provider，Pi 文档自己就用 models.json 写它
     name: "Ollama",
-    providerKey: "cc-switch-ollama",
+    providerKey: "ai-stack-ollama",
     websiteUrl: "https://ollama.com",
     settingsConfig: {
       name: "Ollama",
@@ -2287,7 +2287,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     // Pi 运行时没有内置 LM Studio provider（pi-mono models.generated.ts 搜不到），
     // Pi 文档自己就用 models.json 写它，不违反「勿写内置节点」契约
     name: "LM Studio",
-    providerKey: "cc-switch-lmstudio",
+    providerKey: "ai-stack-lmstudio",
     websiteUrl: "https://lmstudio.ai",
     settingsConfig: {
       name: "LM Studio",
@@ -2319,7 +2319,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     // Pi 文档把 vLLM 列为用 models.json 配置兼容端点的场景，不违反「勿写内置
     // 节点」契约
     name: "vLLM",
-    providerKey: "cc-switch-vllm",
+    providerKey: "ai-stack-vllm",
     websiteUrl: "https://vllm.ai",
     settingsConfig: {
       name: "vLLM",
@@ -2341,7 +2341,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Meta Model API",
-    providerKey: "cc-switch-meta",
+    providerKey: "ai-stack-meta",
     websiteUrl: "https://dev.meta.ai",
     apiKeyUrl: "https://dev.meta.ai",
     settingsConfig: {
@@ -2369,7 +2369,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "DeepInfra",
-    providerKey: "cc-switch-deepinfra",
+    providerKey: "ai-stack-deepinfra",
     websiteUrl: "https://deepinfra.com",
     apiKeyUrl: "https://deepinfra.com/dash/api_keys",
     settingsConfig: {
@@ -2408,7 +2408,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Vercel AI Gateway",
     // vercel-ai-gateway 是 Pi 内置供应商 ID，同名节点会遮蔽内置定义，故加前缀
-    providerKey: "cc-switch-vercel-ai-gateway",
+    providerKey: "ai-stack-vercel-ai-gateway",
     websiteUrl: "https://vercel.com/ai-gateway",
     apiKeyUrl:
       "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys",
@@ -2456,7 +2456,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Nebius Token Factory",
     // models.dev 已有 nebius 供应商，加前缀以免撞上可能的内置同名 ID
-    providerKey: "cc-switch-nebius-token-factory",
+    providerKey: "ai-stack-nebius-token-factory",
     websiteUrl: "https://nebius.com/token-factory",
     apiKeyUrl: "https://tokenfactory.nebius.com/project/api-keys",
     settingsConfig: {
@@ -2500,7 +2500,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "ClinePass",
     // models.dev 已有 cline-pass 供应商，加前缀以免撞上可能的内置同名 ID
-    providerKey: "cc-switch-clinepass",
+    providerKey: "ai-stack-clinepass",
     websiteUrl: "https://docs.cline.bot/getting-started/clinepass",
     apiKeyUrl: "https://app.cline.bot",
     settingsConfig: {
@@ -2552,7 +2552,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Mistral AI",
     // Pi 内置的 mistral provider 用同名 ID，加前缀避免遮蔽内置定义
-    providerKey: "cc-switch-mistral",
+    providerKey: "ai-stack-mistral",
     websiteUrl: "https://mistral.ai",
     // Vibe（原 Le Chat）订阅额度与 API 共用，Key 在 Code > Vibe CLI 页创建，
     // 免费 / 订阅 / 按量付费通用（同其他应用的 Mistral 预设）
@@ -2586,7 +2586,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Groq",
     // Pi 是否内置 groq provider 未证实，加前缀两种情况都不会遮蔽内置定义
-    providerKey: "cc-switch-groq",
+    providerKey: "ai-stack-groq",
     websiteUrl: "https://groq.com",
     apiKeyUrl: "https://console.groq.com/keys",
     settingsConfig: {
@@ -2614,7 +2614,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "SambaNova",
-    providerKey: "cc-switch-sambanova",
+    providerKey: "ai-stack-sambanova",
     websiteUrl: "https://sambanova.ai",
     apiKeyUrl: "https://cloud.sambanova.ai/apis",
     settingsConfig: {
@@ -2652,7 +2652,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "DigitalOcean",
-    providerKey: "cc-switch-digitalocean",
+    providerKey: "ai-stack-digitalocean",
     websiteUrl: "https://www.digitalocean.com/products/ai-platform",
     apiKeyUrl: "https://cloud.digitalocean.com/model-studio/manage-keys",
     settingsConfig: {
@@ -2685,7 +2685,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Hugging Face",
     // Pi 运行时内置了 huggingface，用 cc-switch- 前缀避免同名遮蔽内置定义
-    providerKey: "cc-switch-hugging-face",
+    providerKey: "ai-stack-hugging-face",
     websiteUrl: "https://huggingface.co/inference/models",
     apiKeyUrl:
       "https://huggingface.co/settings/tokens/new?ownUserPermissions=inference.serverless.write&tokenType=fineGrained",
@@ -2717,7 +2717,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "Microsoft Foundry",
-    providerKey: "cc-switch-microsoft-foundry",
+    providerKey: "ai-stack-microsoft-foundry",
     websiteUrl: "https://azure.microsoft.com/en-us/products/ai-foundry",
     apiKeyUrl: "https://ai.azure.com/",
     settingsConfig: {
@@ -2741,7 +2741,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "PIPELLM",
-    providerKey: "cc-switch-pipellm",
+    providerKey: "ai-stack-pipellm",
     websiteUrl: "https://code.pipellm.ai",
     apiKeyUrl: "https://code.pipellm.ai/login?ref=uvw650za",
     settingsConfig: {
@@ -2756,7 +2756,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AICodeWith",
-    providerKey: "cc-switch-aicode-with",
+    providerKey: "ai-stack-aicode-with",
     websiteUrl: "https://aicodewith.ai",
     apiKeyUrl: "https://aicodewith.ai/login?tab=register",
     settingsConfig: {
@@ -2772,7 +2772,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "E-FlowCode",
-    providerKey: "cc-switch-e-flow-code",
+    providerKey: "ai-stack-e-flow-code",
     websiteUrl: "https://e-flowcode.cc",
     apiKeyUrl: "https://e-flowcode.cc",
     settingsConfig: {
@@ -2788,7 +2788,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AWS Bedrock",
-    providerKey: "cc-switch-aws-bedrock",
+    providerKey: "ai-stack-aws-bedrock",
     websiteUrl: "https://aws.amazon.com/bedrock/",
     settingsConfig: {
       name: "AWS Bedrock",
@@ -2833,7 +2833,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "tokenPlan",
     regionKey: "cn",
-    providerKey: "cc-switch-tencent-token-plan",
+    providerKey: "ai-stack-tencent-token-plan",
     websiteUrl: "https://cloud.tencent.com/product/tokenhub",
     apiKeyUrl: "https://console.cloud.tencent.com/tokenhub/tokenplan",
     settingsConfig: {
@@ -2868,7 +2868,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "tokenPlan",
     regionKey: "intl",
-    providerKey: "cc-switch-tencent-token-plan-intl",
+    providerKey: "ai-stack-tencent-token-plan-intl",
     websiteUrl: "https://www.tencentcloud.com/products/tokenhub",
     apiKeyUrl: "https://console.tencentcloud.com/tokenhub/tokenplan",
     settingsConfig: {
@@ -2900,7 +2900,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "enterprisePro",
     regionKey: "cn",
-    providerKey: "cc-switch-tencent-token-plan-enterprise-pro",
+    providerKey: "ai-stack-tencent-token-plan-enterprise-pro",
     websiteUrl: "https://cloud.tencent.com/product/tokenhub",
     apiKeyUrl: "https://console.cloud.tencent.com/tokenhub/tokenplan-e",
     settingsConfig: {
@@ -2959,7 +2959,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "enterprisePro",
     regionKey: "intl",
-    providerKey: "cc-switch-tencent-token-plan-enterprise-pro-intl",
+    providerKey: "ai-stack-tencent-token-plan-enterprise-pro-intl",
     websiteUrl: "https://www.tencentcloud.com/products/tokenhub",
     apiKeyUrl: "https://console.tencentcloud.com/tokenhub/tokenplan-e",
     settingsConfig: {
@@ -3014,7 +3014,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "enterpriseLite",
     regionKey: "cn",
-    providerKey: "cc-switch-tencent-token-plan-enterprise-lite",
+    providerKey: "ai-stack-tencent-token-plan-enterprise-lite",
     websiteUrl: "https://cloud.tencent.com/product/tokenhub",
     apiKeyUrl: "https://console.cloud.tencent.com/tokenhub/tokenplan-e",
     settingsConfig: {
@@ -3033,7 +3033,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "enterpriseLite",
     regionKey: "intl",
-    providerKey: "cc-switch-tencent-token-plan-enterprise-lite-intl",
+    providerKey: "ai-stack-tencent-token-plan-enterprise-lite-intl",
     websiteUrl: "https://www.tencentcloud.com/products/tokenhub",
     apiKeyUrl: "https://console.tencentcloud.com/tokenhub/tokenplan-e",
     settingsConfig: {
@@ -3057,7 +3057,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "payg",
     regionKey: "cn",
-    providerKey: "cc-switch-tencent-tokenhub",
+    providerKey: "ai-stack-tencent-tokenhub",
     websiteUrl: "https://cloud.tencent.com/product/tokenhub",
     apiKeyUrl: "https://console.cloud.tencent.com/tokenhub/apikey",
     settingsConfig: {
@@ -3130,7 +3130,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
     family: "tencent",
     planKey: "payg",
     regionKey: "intl",
-    providerKey: "cc-switch-tencent-tokenhub-intl",
+    providerKey: "ai-stack-tencent-tokenhub-intl",
     websiteUrl: "https://www.tencentcloud.com/products/tokenhub",
     apiKeyUrl: "https://console.tencentcloud.com/tokenhub/apikey",
     settingsConfig: {
@@ -3208,7 +3208,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "Tu-zi",
     nameKey: "providerForm.presets.tuzi",
-    providerKey: "cc-switch-tuzi",
+    providerKey: "ai-stack-tuzi",
     websiteUrl: "https://api.tu-zi.com",
     apiKeyUrl: "https://api.tu-zi.com/token",
     settingsConfig: {
@@ -3223,7 +3223,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "模力方舟",
-    providerKey: "cc-switch-moark",
+    providerKey: "ai-stack-moark",
     websiteUrl: "https://moark.com",
     apiKeyUrl: "https://moark.com/dashboard/tokens",
     settingsConfig: {
@@ -3250,7 +3250,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "SoruxGPT",
-    providerKey: "cc-switch-sorux-gpt",
+    providerKey: "ai-stack-sorux-gpt",
     websiteUrl: "https://ai.soruxgpt.com",
     apiKeyUrl: "https://ai.soruxgpt.com/console/token",
     settingsConfig: {
@@ -3265,7 +3265,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "IKunCode",
-    providerKey: "cc-switch-ikun-code",
+    providerKey: "ai-stack-ikun-code",
     websiteUrl: "https://api.ikuncode.ai",
     apiKeyUrl: "https://api.ikuncode.ai/console/token",
     settingsConfig: {
@@ -3280,7 +3280,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "RunToken",
-    providerKey: "cc-switch-run-token",
+    providerKey: "ai-stack-run-token",
     websiteUrl: "https://www.runtoken.ai",
     apiKeyUrl: "https://www.runtoken.ai/console/token",
     settingsConfig: {
@@ -3295,7 +3295,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "BotCF",
-    providerKey: "cc-switch-bot-cf",
+    providerKey: "ai-stack-bot-cf",
     websiteUrl: "https://botcf.com",
     apiKeyUrl: "https://botcf.com/console/token",
     settingsConfig: {
@@ -3311,7 +3311,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   {
     name: "YYLX",
     nameKey: "providerForm.presets.yylx",
-    providerKey: "cc-switch-yylx",
+    providerKey: "ai-stack-yylx",
     websiteUrl: "https://yylx.io",
     apiKeyUrl: "https://app.yylx.io/keys",
     settingsConfig: {
@@ -3326,7 +3326,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "TokenFlux",
-    providerKey: "cc-switch-token-flux",
+    providerKey: "ai-stack-token-flux",
     websiteUrl: "https://tokenflux.com",
     apiKeyUrl: "https://tokenflux.com/keys",
     settingsConfig: {
@@ -3341,7 +3341,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "NekoCode",
-    providerKey: "cc-switch-neko-code",
+    providerKey: "ai-stack-neko-code",
     websiteUrl: "https://nekoapi.ai",
     apiKeyUrl: "https://nekoapi.ai/token",
     settingsConfig: {
@@ -3365,7 +3365,7 @@ const piProviderPresetDefinitions: PiProviderPreset[] = [
   },
   {
     name: "AIComing",
-    providerKey: "cc-switch-aicoming",
+    providerKey: "ai-stack-aicoming",
     websiteUrl: "https://aicoming.top",
     apiKeyUrl: "https://aicoming.top/console#keys",
     settingsConfig: {
@@ -3418,10 +3418,10 @@ export const piProviderPresets = piProviderPresetDefinitions.map(
 );
 
 /**
- * Pi 预设键带 `cc-switch-`，是为了不遮蔽 pi-ai 的内置供应商（`groq`、`mistral`…）。
+ * Pi 预设键带 `ai-stack-`，是为了不遮蔽 pi-ai 的内置供应商（`groq`、`mistral`…）。
  * 自定义供应商和内置供应商不共用命名空间的客户端（MiniMax Code、Kimi Code、Qoder、
  * Copilot）用这个去掉前缀，选择器里显示得短一些；Oh My Pi、DSH 底层也是 pi-ai，保留前缀。
  */
 export function withoutPiKeyPrefix(providerKey: string): string {
-  return providerKey.replace(/^cc-switch-/, "");
+  return providerKey.replace(/^ai-stack-/, "");
 }

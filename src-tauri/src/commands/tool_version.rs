@@ -890,7 +890,7 @@ async fn fetch_opencode_v2_installer_version(client: &reqwest::Client) -> Option
 async fn fetch_opencode_v2_release(client: &reqwest::Client) -> Option<String> {
     let releases: Vec<serde_json::Value> = client
         .get("https://api.github.com/repos/anomalyco/opencode/releases?per_page=30")
-        .header("User-Agent", "cc-switch")
+        .header("User-Agent", "ai-stack")
         .header("Accept", "application/vnd.github+json")
         .timeout(LATEST_PROBE_TIMEOUT)
         .send()
@@ -924,7 +924,7 @@ async fn fetch_github_latest_version(client: &reqwest::Client, repo: &str) -> Op
     let url = format!("https://api.github.com/repos/{repo}/releases/latest");
     let resp = client
         .get(&url)
-        .header("User-Agent", "cc-switch")
+        .header("User-Agent", "ai-stack")
         .header("Accept", "application/vnd.github+json")
         .timeout(LATEST_PROBE_TIMEOUT)
         .send()

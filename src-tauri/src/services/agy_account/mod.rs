@@ -178,10 +178,9 @@ struct ExitStatusFile(PathBuf);
 
 impl ExitStatusFile {
     fn new() -> Self {
-        Self(std::env::temp_dir().join(format!(
-            "cc_switch_agy_exit_{}.status",
-            uuid::Uuid::new_v4()
-        )))
+        Self(
+            std::env::temp_dir().join(format!("ai_stack_agy_exit_{}.status", uuid::Uuid::new_v4())),
+        )
     }
 }
 

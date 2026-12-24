@@ -214,7 +214,7 @@ pub(crate) fn replace(
 
 pub(crate) fn prepare_login(root: &Path) -> Result<tempfile::TempDir, String> {
     let staging = tempfile::Builder::new()
-        .prefix("cc-switch-qoder-account-")
+        .prefix("ai-stack-qoder-account-")
         .tempdir()
         .map_err(|e| e.to_string())?;
     if let Some(settings) = optional_text(&root.join("settings.json"))? {

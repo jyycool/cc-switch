@@ -550,7 +550,7 @@ pub(crate) async fn query_grok_plan(access_token: &str) -> Option<String> {
         .get(GROK_SETTINGS_ENDPOINT)
         .bearer_auth(access_token)
         .header("Accept", "application/json")
-        .header("User-Agent", "cc-switch")
+        .header("User-Agent", "ai-stack")
         .timeout(std::time::Duration::from_secs(15))
         .send()
         .await
@@ -634,7 +634,7 @@ pub(crate) async fn query_grok_quota(
         .header("Content-Type", "application/grpc-web+proto")
         .header("x-grpc-web", "1")
         .header("x-user-agent", "connect-es/2.1.1")
-        .header("User-Agent", "cc-switch")
+        .header("User-Agent", "ai-stack")
         .body(vec![0u8; 5])
         .timeout(std::time::Duration::from_secs(15))
         .send()

@@ -73,8 +73,8 @@ describe("Qoder provider presets", () => {
     for (const preset of qoderProviderPresets) {
       expect(keys.has(preset.providerKey)).toBe(false);
       keys.add(preset.providerKey);
-      // Qoder 没有内置供应商目录，不沿用 Pi 防遮蔽的 `cc-switch-` 前缀
-      expect(preset.providerKey).not.toMatch(/^cc-switch-/);
+      // Qoder 没有内置供应商目录，不沿用 Pi 防遮蔽的 `ai-stack-` 前缀
+      expect(preset.providerKey).not.toMatch(/^ai-stack-/);
       const config = preset.settingsConfig;
       const source = piProviderPresets.find(
         (entry) => entry.name === preset.name,

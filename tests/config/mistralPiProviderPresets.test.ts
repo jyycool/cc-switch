@@ -6,7 +6,7 @@ describe("Mistral AI Pi preset", () => {
 
   it("uses Pi's native Mistral protocol without shadowing the built-in provider", () => {
     expect(preset).toBeDefined();
-    expect(preset.providerKey).toBe("cc-switch-mistral");
+    expect(preset.providerKey).toBe("ai-stack-mistral");
     expect(preset.apiKeyUrl).toBe("https://chat.mistral.ai/code/extensions");
     expect(preset.settingsConfig).toMatchObject({
       baseUrl: "https://api.mistral.ai",

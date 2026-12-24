@@ -1100,7 +1100,7 @@ fn anthropic_to_gemini_moves_mixed_tool_result_image_to_native_part() {
     assert_eq!(result["contents"][2]["role"], "user");
     assert_eq!(
         media[0]["text"],
-        "[cc-switch: media output of tool call call_image]"
+        "[ai-stack: media output of tool call call_image]"
     );
     assert_eq!(media[1]["inlineData"]["mimeType"], "image/png");
     assert_eq!(media[1]["inlineData"]["data"], "GEMINI_TOOL_IMAGE_SENTINEL");
@@ -1146,7 +1146,7 @@ fn anthropic_to_gemini_clamps_json_string_residual_base64_before_serializing() {
     let result = anthropic_to_gemini_with_shadow(input, None, None, None).unwrap();
     let serialized = result.to_string();
 
-    assert!(serialized.contains("[cc-switch: omitted 20000 bytes]"));
+    assert!(serialized.contains("[ai-stack: omitted 20000 bytes]"));
     assert!(!serialized.contains(&"A".repeat(64)));
     assert_eq!(
         result["contents"][2]["parts"][1]["inlineData"]["data"],

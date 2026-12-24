@@ -1,4 +1,4 @@
-use cc_switch_lib::{
+use ai_stack_lib::{
     AppType, McpApps, McpServer, McpService, Prompt, PromptService, Provider, ProviderService,
 };
 use serde_json::{json, Value};

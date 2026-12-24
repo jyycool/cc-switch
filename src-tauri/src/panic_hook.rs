@@ -1,6 +1,6 @@
 //! Panic Hook 模块
 //!
-//! 在应用崩溃时捕获 panic 信息并记录到 `<app_config_dir>/crash.log` 文件中（默认 `~/.cc-switch/crash.log`）。
+//! 在应用崩溃时捕获 panic 信息并记录到 `<app_config_dir>/crash.log` 文件中（默认 `~/.ai-stack/crash.log`）。
 //! 便于用户和开发者诊断闪退问题。
 
 use crate::sync_utils::MutexExt;
@@ -24,7 +24,7 @@ pub fn init_app_config_dir(dir: PathBuf) {
 
 /// 获取默认应用配置目录（不会 panic）
 fn default_app_config_dir() -> PathBuf {
-    crate::config::get_home_dir().join(".cc-switch")
+    crate::config::get_default_app_config_dir()
 }
 
 /// 获取应用配置目录（优先使用初始化时写入的值；不会 panic）
@@ -228,7 +228,7 @@ Stack Trace (Backtrace)
         drop(crash_log_guard);
 
         if saved {
-            eprintln!("\n[CC-Switch] Crash log saved to: {}", log_path.display());
+            eprintln!("\n[AI-Stack] Crash log saved to: {}", log_path.display());
         }
 
         // 同时输出到 stderr（便于开发调试）
@@ -247,7 +247,7 @@ mod tests {
     fn test_crash_log_path() {
         let path = get_crash_log_path();
         assert!(path.ends_with("crash.log"));
-        assert!(path.to_string_lossy().contains(".cc-switch"));
+        assert!(path.to_string_lossy().contains(".ai-stack"));
     }
 
     #[test]

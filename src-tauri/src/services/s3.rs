@@ -699,8 +699,8 @@ mod tests {
     fn aliyun_oss_uses_virtual_hosted_style() {
         let creds = test_creds("https://oss-cn-chengdu.aliyuncs.com/", "cn-chengdu", "ccs");
         assert_eq!(
-            build_object_url(&creds, "cc-switch-sync/db.sql"),
-            "https://ccs.oss-cn-chengdu.aliyuncs.com/cc-switch-sync/db.sql"
+            build_object_url(&creds, "ai-stack-sync/db.sql"),
+            "https://ccs.oss-cn-chengdu.aliyuncs.com/ai-stack-sync/db.sql"
         );
         assert_eq!(
             build_bucket_url(&creds),
@@ -974,7 +974,7 @@ mod integration_tests {
     async fn live_s3_put_get_head_roundtrip() {
         crate::proxy::http_client::init(None).ok();
         let creds = test_creds();
-        let key = "cc-switch-sync/v2/default/_integration_test.json";
+        let key = "ai-stack-sync/v2/default/_integration_test.json";
         let data = br#"{"test":true,"ts":12345}"#;
 
         // PUT
@@ -996,7 +996,7 @@ mod integration_tests {
         println!("PASS: head_object OK");
 
         // 404
-        let r = get_object(&creds, "cc-switch-sync/_no_such_key", 1024).await;
+        let r = get_object(&creds, "ai-stack-sync/_no_such_key", 1024).await;
         assert!(r.is_ok());
         assert!(r.unwrap().is_none());
         println!("PASS: get_object(404) returned None");

@@ -1114,7 +1114,7 @@ fn manager_query(
     command.args(args);
     #[cfg(target_os = "windows")]
     let query_script_dir = tempfile::Builder::new()
-        .prefix("cc_switch_manager_")
+        .prefix("ai_stack_manager_")
         .tempdir()
         .ok()?;
     #[cfg(target_os = "windows")]
@@ -1834,7 +1834,7 @@ fn run_tool_lifecycle_silently(
 ) -> Result<(), String> {
     // 每次调用使用独立目录，避免同进程并发升级时覆盖或删除另一工具的脚本。
     let script_dir = tempfile::Builder::new()
-        .prefix("cc_switch_lifecycle_")
+        .prefix("ai_stack_lifecycle_")
         .tempdir()
         .map_err(|e| format!("创建批处理目录失败: {e}"))?;
     let bat_file = script_dir.path().join(format!("{label}.bat"));

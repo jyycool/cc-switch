@@ -5,9 +5,9 @@
 //!   等待中的登录同时存一份到 `aistack_login.json`：软件中途重启过，回调回来也能接着登录。
 //! - 登录成功后用 access_token 取「该用户 × 本应用」的专用 API Key（`api_key` scope），
 //!   「一键配置 AI-Stack」用它在各应用里加一张卡；余额用这把 Key 查询。
-//! - 令牌和 Key 只写进 `~/.cc-switch/aistack_auth.json`（Unix 下 0600），不进数据库、不写日志。
+//! - 令牌和 Key 只写进 `~/.ai-stack/aistack_auth.json`（Unix 下 0600），不进数据库、不写日志。
 //! - 平台地址和 client_id 只认 `aistack_platform.rs` 里的 `ISSUER`、`CLIENT_ID`，不能在软件里改，配置文件里写了也不生效。
-//! - 充值页地址放在 `~/.cc-switch/aistack.json`，设置页可改。
+//! - 充值页地址放在 `~/.ai-stack/aistack.json`，设置页可改。
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;

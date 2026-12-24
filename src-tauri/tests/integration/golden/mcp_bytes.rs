@@ -6,7 +6,7 @@
 
 use serde_json::json;
 
-use cc_switch_lib::{AppType, McpService, ProviderService};
+use ai_stack_lib::{AppType, McpService, ProviderService};
 
 use crate::golden::util::{
     assert_golden, mcp_server, provider, read_home_file, read_home_json, seed_providers,
@@ -18,7 +18,7 @@ const CLAUDE_JSON: &str = ".claude.json";
 const CODEX_CONFIG: &str = ".codex/config.toml";
 const GEMINI_SETTINGS: &str = ".gemini/settings.json";
 
-fn seed_mcp_servers(state: &cc_switch_lib::AppState) {
+fn seed_mcp_servers(state: &ai_stack_lib::AppState) {
     let all = [AppType::Claude, AppType::Codex, AppType::Gemini];
     for server in [
         mcp_server(
@@ -157,7 +157,7 @@ fn gemini_settings_mcp_projection_bytes() {
     );
 }
 
-fn codex_third_party(id: &str, base_url: &str, key: &str) -> cc_switch_lib::Provider {
+fn codex_third_party(id: &str, base_url: &str, key: &str) -> ai_stack_lib::Provider {
     provider(
         id,
         json!({

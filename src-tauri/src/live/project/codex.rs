@@ -28,7 +28,7 @@ pub const OFFICIAL_PROXY_ROUTE_ID: &str = "cc-switch-official";
 /// 把内置 openai 改道到别的地址的顶层键。
 const OPENAI_BASE_URL: &str = "openai_base_url";
 /// CC Switch 生成的模型目录文件名。
-pub const CATALOG_FILENAME: &str = "cc-switch-model-catalog.json";
+pub const CATALOG_FILENAME: &str = "ai-stack-model-catalog.json";
 pub use super::claude::PROXY_TOKEN_PLACEHOLDER;
 /// `web_search` 的禁用值。
 pub const WEB_SEARCH_DISABLED: &str = "disabled";
@@ -601,7 +601,7 @@ fn put_value(table: &mut dyn TableLike, key: &str, value: &TomlValue) {
 }
 
 fn is_cc_switch_catalog(value: &str) -> bool {
-    Path::new(value).file_name().and_then(|name| name.to_str()) == Some(CATALOG_FILENAME)
+    crate::codex_config::is_own_model_catalog(Path::new(value))
 }
 
 /// cc-switch 接管 `model_catalog_json` 时写入的指针值。
@@ -1417,7 +1417,7 @@ command = "keep"
         let doc = apply_catalog("", Path::new("/home/user/.codex/config.toml"));
         assert_eq!(
             catalog_pointer(&doc),
-            "/home/user/.codex/cc-switch-model-catalog.json"
+            "/home/user/.codex/ai-stack-model-catalog.json"
         );
     }
 
@@ -1444,7 +1444,7 @@ command = "keep"
         let doc = apply_catalog("", Path::new(r"C:\Users\user\.codex\config.toml"));
         assert_eq!(
             catalog_pointer(&doc),
-            r"C:\Users\user\.codex\cc-switch-model-catalog.json"
+            r"C:\Users\user\.codex\ai-stack-model-catalog.json"
         );
     }
 
@@ -1467,7 +1467,7 @@ command = "keep"
     #[cfg(target_os = "windows")]
     fn catalog_pointer_rewrites_an_absolute_pointer_to_the_bare_filename_in_wsl_mode() {
         // 4.0.27/4.0.28 已写下的绝对指针，下次写入时改回裸文件名。
-        let live = "model_catalog_json = 'C:\\Users\\user\\.codex\\cc-switch-model-catalog.json'\n\n[desktop]\nrunCodexInWindowsSubsystemForLinux = true\n";
+        let live = "model_catalog_json = 'C:\\Users\\user\\.codex\\ai-stack-model-catalog.json'\n\n[desktop]\nrunCodexInWindowsSubsystemForLinux = true\n";
         let doc = apply_catalog(live, Path::new(r"C:\Users\user\.codex\config.toml"));
         assert_eq!(catalog_pointer(&doc), CATALOG_FILENAME);
     }
@@ -1479,7 +1479,7 @@ command = "keep"
         let doc = apply_catalog(live, Path::new(r"C:\Users\user\.codex\config.toml"));
         assert_eq!(
             catalog_pointer(&doc),
-            r"C:\Users\user\.codex\cc-switch-model-catalog.json"
+            r"C:\Users\user\.codex\ai-stack-model-catalog.json"
         );
     }
 
@@ -1492,7 +1492,7 @@ command = "keep"
         let doc = apply_catalog(live, Path::new("/home/user/.codex/config.toml"));
         assert_eq!(
             catalog_pointer(&doc),
-            "/home/user/.codex/cc-switch-model-catalog.json"
+            "/home/user/.codex/ai-stack-model-catalog.json"
         );
     }
 
@@ -1509,7 +1509,7 @@ command = "keep"
     fn switching_away_removes_an_absolute_catalog_pointer() {
         // 归属判定按文件名比较：绝对形态的指针同样被认成 cc-switch 的，
         // 切到没有目录的供应商时照删（live 里两种形态都可能留下）。
-        let live = "model_catalog_json = \"/home/user/.codex/cc-switch-model-catalog.json\"\n";
+        let live = "model_catalog_json = \"/home/user/.codex/ai-stack-model-catalog.json\"\n";
         let doc = apply(RouteWrite::Default, live);
         assert!(doc.get(MODEL_CATALOG_JSON).is_none());
     }

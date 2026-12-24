@@ -24,7 +24,7 @@ use super::reasoning_bridge::{
     anthropic_block_from_openai_reasoning_item, openai_reasoning_item_from_anthropic_block,
 };
 
-pub(crate) const TOOL_RESULT_ERROR_MARKER: &str = "[cc-switch:tool-result-error]";
+pub(crate) const TOOL_RESULT_ERROR_MARKER: &str = "[ai-stack:tool-result-error]";
 
 /// OpenAI Responses API 拒绝 `max_output_tokens` 小于 16。Anthropic 侧的合法
 /// 小预算探测请求（如 Claude Desktop 的模型可用性探测发 `max_tokens=1`）

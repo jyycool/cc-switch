@@ -16,7 +16,7 @@ const s3Config: S3SyncSettings = {
   accessKeyId: "",
   secretAccessKey: "",
   endpoint: "",
-  remoteRoot: "cc-switch-sync",
+  remoteRoot: "ai-stack-sync",
   profile: "default",
   autoSync: false,
   status: {},

@@ -167,8 +167,8 @@ describe("kimiProviderPresets", () => {
       const source = piProviderPresets.find(
         (entry) => entry.name === preset.name,
       )!;
-      // Kimi 自带的只有 `managed:kimi-code`，不沿用 Pi 防遮蔽的 `cc-switch-` 前缀
-      expect(preset.providerKey).not.toMatch(/^cc-switch-/);
+      // Kimi 自带的只有 `managed:kimi-code`，不沿用 Pi 防遮蔽的 `ai-stack-` 前缀
+      expect(preset.providerKey).not.toMatch(/^ai-stack-/);
       expect(preset.settingsConfig).not.toHaveProperty("api");
       expect(preset.settingsConfig).not.toHaveProperty("compat");
       for (const [alias, config] of Object.entries(

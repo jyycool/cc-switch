@@ -51,6 +51,7 @@ fn config_dir_key() -> KeyPath {
 fn owned_by_cc_switch(value: &Value) -> bool {
     value.as_str().is_some_and(|text| {
         layout::is_account_config_dir(&crate::config::get_app_config_dir(), text)
+            || layout::is_account_config_dir(&crate::legacy_data::default_dir(), text)
     })
 }
 

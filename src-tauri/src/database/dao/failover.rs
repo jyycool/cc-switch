@@ -246,7 +246,7 @@ mod tests {
         let _ = rustls::crypto::ring::default_provider().install_default();
         let home = crate::test_support::TestHome::new();
         let db = Arc::new(Database::init().unwrap());
-        let writer = Connection::open(home.path().join(".cc-switch/cc-switch.db")).unwrap();
+        let writer = Connection::open(home.path().join(".ai-stack/ai-stack.db")).unwrap();
         let app = AppType::Codex;
         let listener = tokio::net::TcpListener::bind(("127.0.0.1", 0))
             .await

@@ -1867,7 +1867,7 @@ mod tests {
                 .join("Application Support")
                 .join("Claude-3p"),
         );
-        paths.device = DeviceStore::at(home.join(".cc-switch"));
+        paths.device = DeviceStore::at(home.join(".ai-stack"));
         paths
     }
 
@@ -1941,7 +1941,7 @@ mod tests {
     #[test]
     fn linux_config_dir_uses_host_config_when_cc_switch_runs_in_flatpak() {
         let home = Path::new("/home/tester");
-        let private_xdg = Path::new("/home/tester/.var/app/com.ccswitch.desktop/config");
+        let private_xdg = Path::new("/home/tester/.var/app/com.aistack.desktop/config");
 
         assert_eq!(
             linux_config_dir_from_home(home, Some(private_xdg), true),

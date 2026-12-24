@@ -1,6 +1,6 @@
 //! 技能仓库的访问令牌：按主机存，只在本机，不随云同步（#9666）。
 //!
-//! 哪些主机有令牌记在 `~/.cc-switch/skill-repo-tokens.json`（0600，云同步只带 `db.sql`
+//! 哪些主机有令牌记在 `~/.ai-stack/skill-repo-tokens.json`（0600，云同步只带 `db.sql`
 //! 和 `skills.zip`，不带它）。令牌本身在 macOS 存钥匙串、Windows 存凭据管理器；其他平台
 //! 没有处处可用的钥匙串，直接写在这个文件里。下载时没登记的主机不碰钥匙串，公开仓库的
 //! 行为和以前一样。
@@ -65,11 +65,9 @@ pub struct RepoTokenStore {
 }
 
 impl RepoTokenStore {
-    /// 本机的那一份：清单在 `~/.cc-switch/` 下（同 settings.json，不受数据目录覆盖影响）。
+    /// 本机的那一份：清单在 `~/.ai-stack/` 下（同 settings.json，不受数据目录覆盖影响）。
     pub fn system() -> Self {
-        let index_path = crate::config::get_home_dir()
-            .join(".cc-switch")
-            .join(INDEX_FILE);
+        let index_path = crate::config::get_default_app_config_dir().join(INDEX_FILE);
         Self::new(index_path, system_backend())
     }
 

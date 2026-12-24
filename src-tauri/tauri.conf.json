@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "AI-Stack",
   "version": "4.0.56",
-  "identifier": "com.ccswitch.desktop",
+  "identifier": "com.aistack.desktop",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:3000",

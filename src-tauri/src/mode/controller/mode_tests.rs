@@ -885,7 +885,7 @@ async fn startup_moves_legacy_takeover_state_over_to_the_modes() {
                 .is_none(),
             "the old version would replay a leftover backup row after a downgrade"
         );
-        let drained = home.dir.path().join(".cc-switch/backups/proxy-live-backup");
+        let drained = home.dir.path().join(".ai-stack/backups/proxy-live-backup");
         assert_eq!(
             fs::read_dir(&drained).unwrap().count(),
             1,
@@ -7138,7 +7138,7 @@ async fn codex_direct_catalog_is_checked_after_startup() {
     assert!(mirrors_official());
 
     // 用户把目录指针换成自己的文件：不再碰 CC Switch 的目录。
-    let own = codex_text().replace("cc-switch-model-catalog.json", "my-catalog.json");
+    let own = codex_text().replace("ai-stack-model-catalog.json", "my-catalog.json");
     fs::write(codex_config_path(), &own).unwrap();
     let before = fs::read(crate::codex_config::get_codex_model_catalog_path()).unwrap();
     crate::codex_config::replace_codex_bundled_models(native_models(OLD_CODEX));

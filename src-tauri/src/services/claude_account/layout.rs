@@ -224,7 +224,7 @@ mod tests {
 
     #[test]
     fn recognizes_only_account_config_dirs() {
-        let data = Path::new("/data/.cc-switch");
+        let data = Path::new("/data/.ai-stack");
         let id = "0123456789abcdef0123456789abcdef";
         let dir = config_dir(data, id);
         assert!(is_account_config_dir(data, &dir.to_string_lossy()));
@@ -248,7 +248,7 @@ mod tests {
 
     #[test]
     fn stash_dir_is_stable_per_account_and_recognized() {
-        let data = Path::new("/data/.cc-switch");
+        let data = Path::new("/data/.ai-stack");
         let dir = stash_dir(data, "acc:org");
         assert_eq!(dir, stash_dir(data, "acc:org"));
         assert_ne!(dir, stash_dir(data, "other:org"));

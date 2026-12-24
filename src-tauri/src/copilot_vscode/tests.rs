@@ -264,7 +264,7 @@ fn adds_updates_and_removes_only_linked_groups_and_preserves_jsonc() {
         .unwrap()
         .contains("// keep me"));
     assert_eq!(
-        fs::read(path.with_extension("json.cc-switch-copilot-cli.bak")).unwrap(),
+        fs::read(path.with_extension("json.ai-stack-copilot-cli.bak")).unwrap(),
         original.as_bytes()
     );
     apply(&options, &options, &registry(), || Ok(())).unwrap();

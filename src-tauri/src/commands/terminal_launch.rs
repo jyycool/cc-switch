@@ -1259,8 +1259,8 @@ fn write_unix_launcher(
     use std::os::unix::fs::PermissionsExt;
 
     let shell = get_user_shell();
-    let script_file = unique_temp_path("cc_switch_launcher", "sh");
-    let env_file = unique_temp_path("cc_switch_launch_env", "sh");
+    let script_file = unique_temp_path("ai_stack_launcher", "sh");
+    let env_file = unique_temp_path("ai_stack_launch_env", "sh");
     let env_content = unix_launch_env_file(launch);
     let has_env = !env_content.is_empty();
     if has_env {
@@ -1796,7 +1796,7 @@ fn launch_windows_terminal(launch: &ProviderLaunch, cwd: Option<&Path>) -> Resul
     let preferred = crate::settings::get_preferred_terminal();
     let terminal = preferred.as_deref().unwrap_or("cmd");
 
-    let bat_file = unique_temp_path("cc_switch_launcher", "bat");
+    let bat_file = unique_temp_path("ai_stack_launcher", "bat");
     let (cwd_command, cwd_env) = build_windows_cwd_command(cwd);
     let mut launch_env: Vec<(String, String)> = cwd_env
         .map(|value| (WINDOWS_CWD_ENV.to_string(), value))
@@ -2062,7 +2062,7 @@ fn run_terminal_command(
 const CMD_TERMINAL_PROGRAM_VAR: &str = "CC_SWITCH_TERMINAL_PROGRAM";
 
 #[cfg(target_os = "windows")]
-const WINDOWS_EXIT_PIPE_PREFIX: &str = "cc-switch-terminal-exit-";
+const WINDOWS_EXIT_PIPE_PREFIX: &str = "ai-stack-terminal-exit-";
 #[cfg(target_os = "windows")]
 const WINDOWS_EXIT_PIPE_CONNECT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 /// 略长于 `agy_account::LOGIN_TIMEOUT`（10 分钟），避免超时后才关窗留下迟到的退出码文件。
@@ -2482,7 +2482,7 @@ fn build_running_unix_script(
         })
         .unwrap_or_default();
     format!(
-        "#!/usr/bin/env sh\ntrap {cleanup} EXIT\ncd \"$HOME\" 2>/dev/null || true\necho \"[cc-switch] Starting: {label}\"\necho \"\"\n{proxy}{command_line}\n{exit_record}echo \"\"\necho \"[cc-switch] Command exited. Press Enter to close.\"\nread -r _\n"
+        "#!/usr/bin/env sh\ntrap {cleanup} EXIT\ncd \"$HOME\" 2>/dev/null || true\necho \"[ai-stack] Starting: {label}\"\necho \"\"\n{proxy}{command_line}\n{exit_record}echo \"\"\necho \"[ai-stack] Command exited. Press Enter to close.\"\nread -r _\n"
     )
 }
 
@@ -2508,7 +2508,7 @@ fn build_running_windows_bat(
         })
         .unwrap_or_default();
     format!(
-        "@echo off\r\nsetlocal DisableDelayedExpansion\r\ncd /d \"%USERPROFILE%\" 2>nul\r\necho [cc-switch] Starting: {label}\r\necho.\r\n{proxy}{command_line}\r\n{exit_record}echo.\r\necho [cc-switch] Command exited. Press any key to close.\r\npause >nul\r\ndel \"%~f0\" >nul 2>&1\r\n"
+        "@echo off\r\nsetlocal DisableDelayedExpansion\r\ncd /d \"%USERPROFILE%\" 2>nul\r\necho [ai-stack] Starting: {label}\r\necho.\r\n{proxy}{command_line}\r\n{exit_record}echo.\r\necho [ai-stack] Command exited. Press any key to close.\r\npause >nul\r\ndel \"%~f0\" >nul 2>&1\r\n"
     )
 }
 
@@ -2546,7 +2546,7 @@ fn launch_terminal_with_script(
 ) -> Result<(), String> {
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     let (script_file, script_content) = {
-        let file = unique_temp_path(&format!("cc_switch_{label}"), "sh");
+        let file = unique_temp_path(&format!("ai_stack_{label}"), "sh");
         let content = build_running_unix_script(&file, command_line, label, exit_file, proxy_env);
         (file, content)
     };
@@ -2628,7 +2628,7 @@ fn launch_terminal_with_script(
         let preferred = crate::settings::get_preferred_terminal();
         let terminal = preferred.as_deref().unwrap_or("cmd");
 
-        let bat_file = unique_temp_path(&format!("cc_switch_{label}"), "bat");
+        let bat_file = unique_temp_path(&format!("ai_stack_{label}"), "bat");
         let content = build_running_windows_bat(command_line, label, exit_file, proxy_env);
         std::fs::write(&bat_file, &content).map_err(|e| format!("写入批处理文件失败: {e}"))?;
 
@@ -3278,9 +3278,9 @@ mod tests {
     fn agy_key_launch() -> ProviderLaunch {
         ProviderLaunch {
             title: "Using a private Antigravity profile for this provider:",
-            detail: Some(PathBuf::from("/home/me/.cc-switch/agy/relay")),
+            detail: Some(PathBuf::from("/home/me/.ai-stack/agy/relay")),
             program: "agy",
-            args: vec!["--gemini_dir=/home/me/.cc-switch/agy/relay".to_string()],
+            args: vec!["--gemini_dir=/home/me/.ai-stack/agy/relay".to_string()],
             batch_command: format!("agy \"--gemini_dir=%{AGY_DIR_BATCH_VAR}%\""),
             env: vec![
                 ("GEMINI_API_KEY", Some("k'$(echo no)`x`%PATH%".to_string())),
@@ -3288,7 +3288,7 @@ mod tests {
             ],
             batch_vars: vec![(
                 AGY_DIR_BATCH_VAR,
-                r"C:\Users\张三\.cc-switch\agy\relay".to_string(),
+                r"C:\Users\张三\.ai-stack\agy\relay".to_string(),
             )],
             cleanup: Vec::new(),
             proxy_env: Vec::new(),
@@ -3300,11 +3300,11 @@ mod tests {
         let launch = agy_key_launch();
         assert_eq!(
             unix_launch_command_in(&launch, "/bin/bash"),
-            "{ set +a; _cc_switch_launch_0=\"$CC_SWITCH_LAUNCH_ENV_0\"; unset CC_SWITCH_LAUNCH_ENV_0 GOOGLE_GEMINI_BASE_URL; GEMINI_API_KEY=\"$_cc_switch_launch_0\" agy --gemini_dir=/home/me/.cc-switch/agy/relay; }"
+            "{ set +a; _cc_switch_launch_0=\"$CC_SWITCH_LAUNCH_ENV_0\"; unset CC_SWITCH_LAUNCH_ENV_0 GOOGLE_GEMINI_BASE_URL; GEMINI_API_KEY=\"$_cc_switch_launch_0\" agy --gemini_dir=/home/me/.ai-stack/agy/relay; }"
         );
         assert_eq!(
             unix_launch_command_in(&launch, "/opt/homebrew/bin/fish"),
-            "env -u CC_SWITCH_LAUNCH_ENV_0 -u CC_SWITCH_LAUNCH_ENV_1 -u GOOGLE_GEMINI_BASE_URL GEMINI_API_KEY=\"$CC_SWITCH_LAUNCH_ENV_0\" agy --gemini_dir=/home/me/.cc-switch/agy/relay"
+            "env -u CC_SWITCH_LAUNCH_ENV_0 -u CC_SWITCH_LAUNCH_ENV_1 -u GOOGLE_GEMINI_BASE_URL GEMINI_API_KEY=\"$CC_SWITCH_LAUNCH_ENV_0\" agy --gemini_dir=/home/me/.ai-stack/agy/relay"
         );
         assert_eq!(
             unix_launch_env_file(&launch),
@@ -3316,7 +3316,7 @@ mod tests {
         };
         assert_eq!(
             unix_launch_command(&plain),
-            "agy --gemini_dir=/home/me/.cc-switch/agy/relay"
+            "agy --gemini_dir=/home/me/.ai-stack/agy/relay"
         );
         assert_eq!(unix_launch_env_file(&plain), "");
     }
@@ -3421,7 +3421,7 @@ mod tests {
         let mut agy = agy_key_launch();
         agy.skip_permissions();
         assert!(unix_launch_command(&agy).ends_with(
-            "agy --gemini_dir=/home/me/.cc-switch/agy/relay --dangerously-skip-permissions; }"
+            "agy --gemini_dir=/home/me/.ai-stack/agy/relay --dangerously-skip-permissions; }"
         ));
         assert_eq!(
             agy.batch_command,
@@ -3665,7 +3665,7 @@ mod tests {
         assert!(status.success());
         assert_eq!(
             std::fs::read_to_string(&out).unwrap(),
-            "k'$(echo no)`x`%PATH%\nunset\nunset\nunset\n--gemini_dir=/home/me/.cc-switch/agy/relay\n"
+            "k'$(echo no)`x`%PATH%\nunset\nunset\nunset\n--gemini_dir=/home/me/.ai-stack/agy/relay\n"
         );
         assert!(rc_marker.exists(), "{rc_name} must run");
         assert!(
@@ -3746,7 +3746,7 @@ mod tests {
         assert!(status.success());
         assert_eq!(
             std::fs::read_to_string(&out).unwrap(),
-            "k'$(echo no)`x`%PATH%\nunset\n--gemini_dir=/home/me/.cc-switch/agy/relay\n"
+            "k'$(echo no)`x`%PATH%\nunset\n--gemini_dir=/home/me/.ai-stack/agy/relay\n"
         );
     }
 
@@ -3794,7 +3794,7 @@ mod tests {
             carried,
             vec![(
                 "CC_SWITCH_INTERNAL_ENV_2".to_string(),
-                r"C:\Users\张三\.cc-switch\agy\relay".to_string()
+                r"C:\Users\张三\.ai-stack\agy\relay".to_string()
             )]
         );
     }
@@ -3963,11 +3963,11 @@ mod tests {
 
     #[test]
     fn running_scripts_set_home_cwd_quote_cleanup_and_record_exit_status() {
-        let script = Path::new("/tmp/it's dir/cc_switch_agy_login_1.sh");
+        let script = Path::new("/tmp/it's dir/ai_stack_agy_login_1.sh");
         let exit_file = Path::new("/tmp/it's dir/exit.status");
         let unix = build_running_unix_script(script, "agy", "agy_login", Some(exit_file), &[]);
         assert!(unix.contains("cd \"$HOME\" 2>/dev/null || true\n"));
-        assert!(unix.contains("trap 'rm -f -- '\"'\"'/tmp/it'\"'\"'\"'\"'\"'\"'\"'\"'s dir/cc_switch_agy_login_1.sh'\"'\"'' EXIT"));
+        assert!(unix.contains("trap 'rm -f -- '\"'\"'/tmp/it'\"'\"'\"'\"'\"'\"'\"'\"'s dir/ai_stack_agy_login_1.sh'\"'\"'' EXIT"));
         let rc_pos = unix.find("_cc_switch_rc=$?").unwrap();
         let prompt_pos = unix.find("Press Enter to close.").unwrap();
         assert!(rc_pos < prompt_pos);

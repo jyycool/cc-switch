@@ -399,7 +399,7 @@ pub async fn download_latest(app: &AppHandle) -> Result<Option<ReadyUpdate>, Str
 
 /// 开关打开时，启动一分钟后检查一次，之后每 6 小时一次。
 ///
-/// 开发构建不跑：dev 和正式版共用 `~/.cc-switch/settings.json`，开着开关的话每次 `pnpm dev`
+/// 开发构建不跑：dev 和正式版共用 `~/.ai-stack/settings.json`，开着开关的话每次 `pnpm dev`
 /// 都会下一遍正式安装包，而 dev 二进制根本装不了。需要时在关于页手动触发。
 pub fn spawn_background_loop(app: AppHandle) {
     if cfg!(debug_assertions) {

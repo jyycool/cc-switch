@@ -253,7 +253,7 @@ fn seed_rotated_managed_codex_live_state() -> CodexLiveTestState {
     crate::config::write_json_file(&get_codex_auth_path(), &auth).expect("seed live auth R1");
     crate::config::write_text_file(
         &get_codex_config_path(),
-        "# cas-guard-sentinel\nmodel = \"gpt-5.5\"\nmodel_catalog_json = \"cc-switch-model-catalog.json\"\n",
+        "# cas-guard-sentinel\nmodel = \"gpt-5.5\"\nmodel_catalog_json = \"ai-stack-model-catalog.json\"\n",
     )
     .expect("seed live config");
     crate::config::write_json_file(
@@ -2160,7 +2160,7 @@ fn resolve_catalog_path_returns_none_when_config_missing_field() {
 #[test]
 fn resolve_catalog_path_accepts_cc_switch_owned_file() {
     let base = PathBuf::from("/tmp/.codex");
-    let config = r#"model_catalog_json = "/tmp/.codex/cc-switch-model-catalog.json"
+    let config = r#"model_catalog_json = "/tmp/.codex/ai-stack-model-catalog.json"
 "#;
     let resolved = resolve_cc_switch_catalog_path(config, &base).expect("path resolves");
     assert_eq!(resolved, base.join(CC_SWITCH_CODEX_MODEL_CATALOG_FILENAME));
@@ -4475,7 +4475,7 @@ fn static_template_has_required_keys() {
 #[test]
 fn resolve_catalog_finds_relative_filename() {
     let config_text = r#"model_provider = "custom"
-model_catalog_json = "cc-switch-model-catalog.json"
+model_catalog_json = "ai-stack-model-catalog.json"
 "#;
     let base_dir = PathBuf::from("/home/user/.codex");
     let result = resolve_cc_switch_catalog_path(config_text, &base_dir);
@@ -4488,7 +4488,7 @@ model_catalog_json = "cc-switch-model-catalog.json"
 
 #[test]
 fn resolve_catalog_rejects_absolute_path_outside_config_dir() {
-    let config_text = r#"model_catalog_json = "/tmp/secret/cc-switch-model-catalog.json"
+    let config_text = r#"model_catalog_json = "/tmp/secret/ai-stack-model-catalog.json"
 "#;
     let base_dir = PathBuf::from("/home/user/.codex");
     let result = resolve_cc_switch_catalog_path(config_text, &base_dir);
@@ -4500,7 +4500,7 @@ fn resolve_catalog_rejects_absolute_path_outside_config_dir() {
 
 #[test]
 fn resolve_catalog_accepts_absolute_path_inside_config_dir() {
-    let config_text = r#"model_catalog_json = "/home/user/.codex/cc-switch-model-catalog.json"
+    let config_text = r#"model_catalog_json = "/home/user/.codex/ai-stack-model-catalog.json"
 "#;
     let base_dir = PathBuf::from("/home/user/.codex");
     let result = resolve_cc_switch_catalog_path(config_text, &base_dir);
@@ -4513,7 +4513,7 @@ fn resolve_catalog_accepts_absolute_path_inside_config_dir() {
 
 #[test]
 fn resolve_catalog_rejects_traversal_to_parent_directory() {
-    let config_text = r#"model_catalog_json = "../cc-switch-model-catalog.json"
+    let config_text = r#"model_catalog_json = "../ai-stack-model-catalog.json"
 "#;
     let base_dir = PathBuf::from("/home/user/.codex");
     let result = resolve_cc_switch_catalog_path(config_text, &base_dir);
@@ -4526,7 +4526,7 @@ fn resolve_catalog_rejects_traversal_to_parent_directory() {
 #[test]
 fn resolve_catalog_rejects_symlink_escaping_config_dir() {
     // 词法包含可被符号链接绕过：~/.codex/link -> 外部目录，
-    // "link/cc-switch-model-catalog.json" 词法上在 base 内，真实读取却落到
+    // "link/ai-stack-model-catalog.json" 词法上在 base 内，真实读取却落到
     // base 外。canonicalize 之后的二次校验必须拒绝。
     let temp = tempfile::tempdir().expect("tempdir");
     let base_dir = temp.path().join("codex");
@@ -4547,7 +4547,7 @@ fn resolve_catalog_rejects_symlink_escaping_config_dir() {
         return;
     }
 
-    let config_text = r#"model_catalog_json = "link/cc-switch-model-catalog.json"
+    let config_text = r#"model_catalog_json = "link/ai-stack-model-catalog.json"
 "#;
     let result = resolve_cc_switch_catalog_path(config_text, &base_dir);
     let via_link = base_dir
@@ -4577,7 +4577,7 @@ fn resolve_catalog_accepts_real_file_inside_config_dir() {
     let catalog_file = base_dir.join(CC_SWITCH_CODEX_MODEL_CATALOG_FILENAME);
     fs::write(&catalog_file, r#"{"models":[]}"#).expect("write catalog");
 
-    let config_text = r#"model_catalog_json = "cc-switch-model-catalog.json"
+    let config_text = r#"model_catalog_json = "ai-stack-model-catalog.json"
 "#;
     let result = resolve_cc_switch_catalog_path(config_text, &base_dir);
     let resolved = result.expect("real file inside config dir should be accepted");

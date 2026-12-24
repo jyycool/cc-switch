@@ -2391,9 +2391,9 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     websiteUrl: "https://platform.minimax.cn",
     apiKeyUrl: "https://platform.minimax.cn/subscribe/token-plan",
     // minimax / minimax-cn are Hermes built-ins that shadow custom_providers
-    providerKey: "cc-switch-minimax",
+    providerKey: "ai-stack-minimax",
     settingsConfig: {
-      name: "cc-switch-minimax",
+      name: "ai-stack-minimax",
       base_url: "https://api.minimax.cn/v1",
       api_key: "",
       api_mode: "chat_completions",
@@ -2406,7 +2406,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "minimax",
     iconColor: "#FF6B6B",
     suggestedDefaults: {
-      model: { default: "MiniMax-M4", provider: "cc-switch-minimax" },
+      model: { default: "MiniMax-M4", provider: "ai-stack-minimax" },
     },
   },
   {
@@ -2416,9 +2416,9 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     regionKey: "intl",
     websiteUrl: "https://platform.minimax.io",
     apiKeyUrl: "https://platform.minimax.io/subscribe/coding-plan",
-    providerKey: "cc-switch-minimax-en",
+    providerKey: "ai-stack-minimax-en",
     settingsConfig: {
-      name: "cc-switch-minimax-en",
+      name: "ai-stack-minimax-en",
       base_url: "https://api.minimax.io/v1",
       api_key: "",
       api_mode: "chat_completions",
@@ -2433,7 +2433,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     suggestedDefaults: {
       model: {
         default: "MiniMax-M4",
-        provider: "cc-switch-minimax-en",
+        provider: "ai-stack-minimax-en",
       },
     },
   },
@@ -2445,9 +2445,9 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     websiteUrl: "https://platform.minimax.cn",
     apiKeyUrl:
       "https://platform.minimax.cn/user-center/basic-information/interface-key",
-    providerKey: "cc-switch-minimax-payg",
+    providerKey: "ai-stack-minimax-payg",
     settingsConfig: {
-      name: "cc-switch-minimax-payg",
+      name: "ai-stack-minimax-payg",
       base_url: "https://api.minimax.cn/v1",
       api_key: "",
       api_mode: "chat_completions",
@@ -2459,7 +2459,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     icon: "minimax",
     iconColor: "#FF6B6B",
     suggestedDefaults: {
-      model: { default: "MiniMax-M4", provider: "cc-switch-minimax-payg" },
+      model: { default: "MiniMax-M4", provider: "ai-stack-minimax-payg" },
     },
   },
   {
@@ -2470,9 +2470,9 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     websiteUrl: "https://platform.minimax.io",
     apiKeyUrl:
       "https://platform.minimax.io/user-center/basic-information/interface-key",
-    providerKey: "cc-switch-minimax-en-payg",
+    providerKey: "ai-stack-minimax-en-payg",
     settingsConfig: {
-      name: "cc-switch-minimax-en-payg",
+      name: "ai-stack-minimax-en-payg",
       base_url: "https://api.minimax.io/v1",
       api_key: "",
       api_mode: "chat_completions",
@@ -2486,7 +2486,7 @@ export const hermesProviderPresets: HermesProviderPreset[] = [
     suggestedDefaults: {
       model: {
         default: "MiniMax-M4",
-        provider: "cc-switch-minimax-en-payg",
+        provider: "ai-stack-minimax-en-payg",
       },
     },
   },

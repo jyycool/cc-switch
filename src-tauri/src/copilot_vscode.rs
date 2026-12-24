@@ -365,8 +365,10 @@ fn changed(path: &Path) -> AppError {
 }
 
 fn backup_original(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
-    let backup = path.with_extension("json.cc-switch-copilot-cli.bak");
-    if backup.exists() {
+    let backup = path.with_extension("json.ai-stack-copilot-cli.bak");
+    // 改名前留过的那份才是最初的内容
+    let legacy = path.with_extension("json.cc-switch-copilot-cli.bak");
+    if backup.exists() || legacy.exists() {
         return Ok(());
     }
     let mut temp = tempfile::NamedTempFile::new_in(path.parent().expect("validated target"))

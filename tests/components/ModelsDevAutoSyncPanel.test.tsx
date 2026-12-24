@@ -60,7 +60,7 @@ vi.mock("@tauri-apps/api/core", () => ({
 import { ModelsDevAutoSyncPanel } from "@/components/usage/ModelsDevAutoSyncPanel";
 
 const state = {
-  configPath: "C:/Users/test/.cc-switch/model-pricing.json",
+  configPath: "C:/Users/test/.ai-stack/model-pricing.json",
   config: {
     autoSyncEnabled: false,
     includeCommonModels: true,

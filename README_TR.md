@@ -477,7 +477,7 @@ Hayır. Claude Code, Codex, Gemini CLI, Grok Build veya Antigravity için sağla
 
 Bu ortak ayarları aracın kendisinde veya yapılandırma dosyasını elle düzenleyerek değiştirebilirsiniz. CC Switch'te de herhangi bir sağlayıcıyı düzenleyebilirsiniz: düzenleyici "bu sağlayıcıya geçtikten sonra yapılandırma dosyasının nasıl görüneceğini" gösterir. Kaydettiğinizde anahtar alanlar o sağlayıcıda saklanır, diğer tüm değişiklikler ise yapılandırma dosyasına yazılır ve her sağlayıcı için geçerli olur.
 
-Dolayısıyla eski "Ortak Yapılandırma Parçacığı" artık gerekmez ve düğmeleri kaldırılmıştır. Yükseltmeden önce parçacığınızda bulunan ayarlar geçiş yaptığınızda yapılandırma dosyasına zaten yazılmıştı, bu yüzden kalırlar. CC Switch ayrıca her yapılandırma dosyasını ilk kez yeniden yazmadan önce özgün hâlini `~/.cc-switch/backups/live-first-write/` dizinine yedekler.
+Dolayısıyla eski "Ortak Yapılandırma Parçacığı" artık gerekmez ve düğmeleri kaldırılmıştır. Yükseltmeden önce parçacığınızda bulunan ayarlar geçiş yaptığınızda yapılandırma dosyasına zaten yazılmıştı, bu yüzden kalırlar. CC Switch ayrıca her yapılandırma dosyasını ilk kez yeniden yazmadan önce özgün hâlini `~/.ai-stack/backups/live-first-write/` dizinine yedekler.
 
 </details>
 
@@ -540,15 +540,15 @@ Sağlayıcı kartındaki "Bağlantı kontrolü" yalnızca sağlayıcı adresine 
 <details>
 <summary><strong>Verilerim nerede saklanıyor?</strong></summary>
 
-Varsayılan olarak her şey ana dizininizdeki `.cc-switch` klasöründe saklanır (Windows'ta `C:\Users\<user>\.cc-switch`):
+Varsayılan olarak her şey ana dizininizdeki `.ai-stack` klasöründe saklanır (Windows'ta `C:\Users\<user>\.ai-stack`):
 
-- **Veritabanı**: `cc-switch.db` (SQLite — sağlayıcılar, MCP, istemler, Skills, projeler, kullanım kayıtları vb.)
+- **Veritabanı**: `ai-stack.db` (SQLite — sağlayıcılar, MCP, istemler, Skills, projeler, kullanım kayıtları vb.)
 - **Yerel ayarlar**: `settings.json` (her aracın yapılandırma dizini, yedekleme ilkesi ve bulut eşitleme bağlantı ayrıntıları gibi cihaz düzeyi ayarlar)
 - **Yedekler**: `backups/` (varsayılan olarak her 24 saatte bir otomatik yedeklenir, en son 10 yedek tutulur; "Ayarlar → Veri → Yedekleme ve Geri Yükleme"den ayarlanabilir; altındaki "Diğer Yedeklemeler" diğer tüm yedeklerin konumunu ve boyutunu listeler, bunları kategoriye göre temizleyebilirsiniz)
 - **Skills**: `skills/` (Ayarlar'da `~/.agents/skills` olarak değiştirilebilir), varsayılan olarak sembolik bağlarla her araca eşitlenir, başarısız olursa kopyalamaya geri döner
 - **Skill Yedekleri**: `skill-backups/` (bir skill kaldırılmadan veya güncellenmeden önce otomatik oluşturulur, en son 20 yedek tutulur)
 - **OAuth giriş kimlik bilgileri**: `copilot_auth.json`, `codex_oauth_auth.json`, `xai_oauth_auth.json`
-- **Günlükler**: `logs/cc-switch.log` ve `crash.log` — sorun bildirirken lütfen ekleyin
+- **Günlükler**: `logs/ai-stack.log` ve `crash.log` — sorun bildirirken lütfen ekleyin
 - **Cihaz durumu**: `live-state.json` (her aracın şu anda Doğrudan, Yönlendirme veya Birleştirme modunda olup olmadığı ve en son nelerin yazıldığı), `codex-login-stash.json` (üçüncü taraf bir sağlayıcıya geçtiğinizde kenara alınan resmi Codex girişi; resmi bir sağlayıcıya geri döndüğünüzde geri yüklenir)
 - **Özgün yapılandırma dosyaları**: `backups/live-first-write/` (CC Switch'in ilk kez yeniden yazmasından önceki hâliyle her aracın yapılandırma dosyası)
 
@@ -570,7 +570,7 @@ Not: Yönlendirme ve Birleştirme, adres olarak `127.0.0.1`'i yapılandırmaya y
 
 CC Switch'in kendisi yalnızca grafik arayüz gerektiren bir masaüstü uygulaması olarak sunulur (sistem gereksinimleri için [Kurulum](#kurulum) bölümüne bakın). Sunucular, SSH oturumları veya masaüstü ortamı olmayan makineler için topluluk tarafından sürdürülen **[CC Switch CLI](https://github.com/SaladDay/cc-switch-cli)**'yi öneririz: hem etkileşimli bir terminal arayüzü (TUI) hem de komut satırı modu sunar, Claude Code, Codex, Gemini CLI, OpenCode, OpenClaw, Hermes ve Pi'yi destekler ve Homebrew (`brew install cc-switch-cli`) veya bir kurulum betiği ile kurulabilir.
 
-CC Switch CLI varsayılan olarak `~/.cc-switch` veri dizinini masaüstü uygulamasıyla paylaşır ve masaüstü uygulamasının WebDAV eşitlemesiyle uyumludur. İki proje ayrı yayımlanır ve CLI'nin desteklediği veritabanı sürümü zaman zaman masaüstü uygulamasının gerisinde kalır; "database version is too new" mesajı görürseniz CLI'yi yükseltin veya yetişmesini bekleyin.
+CC Switch CLI varsayılan olarak `~/.ai-stack` veri dizinini masaüstü uygulamasıyla paylaşır ve masaüstü uygulamasının WebDAV eşitlemesiyle uyumludur. İki proje ayrı yayımlanır ve CLI'nin desteklediği veritabanı sürümü zaman zaman masaüstü uygulamasının gerisinde kalır; "database version is too new" mesajı görürseniz CLI'yi yükseltin veya yetişmesini bekleyin.
 
 </details>
 

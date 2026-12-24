@@ -6,7 +6,7 @@
 //!
 //! - **官方登录卡**：在用户自己的 `~/.gemini` 下执行 `agy --model=<显示名>`（没设模型就是
 //!   `agy`），模型只对这次会话生效。登录凭据由 agy 自己保管（不在 `~/.gemini` 里）。
-//! - **第三方 Key 卡**：`agy --gemini_dir=<私有目录>`，私有目录在 `~/.cc-switch/agy/<供应商>/`。
+//! - **第三方 Key 卡**：`agy --gemini_dir=<私有目录>`，私有目录在 `~/.ai-stack/agy/<供应商>/`。
 //!   它的 `config/` 是真目录，共享的 `~/.gemini/config` 里除 `config.json` 外每一项都链回去
 //!   （MCP、Skills、插件照常共享），`config/config.json` 是共享那份加上这张卡的网关，所以
 //!   这个终端固定用这张卡。`AGY_LLM_GATEWAY_*` 等环境变量会逐字段压过文件，启动时一律清掉。
@@ -2040,7 +2040,7 @@ mod integration_tests {
             0o600
         );
         for file in walk(home.path()) {
-            if file.starts_with(crate::config::get_home_dir().join(".cc-switch")) {
+            if file.starts_with(crate::config::get_home_dir().join(".ai-stack")) {
                 continue;
             }
             let text = fs::read(&file).unwrap_or_default();
