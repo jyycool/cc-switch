@@ -5947,7 +5947,7 @@
     "loggingIn": "等待瀏覽器登入…",
     "loginTitle": "AI-Stack 帳號",
     "loginHint": "登入後可一鍵把各個工具設定為 AI-Stack。",
-    "notConfiguredHint": "尚未填寫 AI-Stack 的 client_id，請先到設定中填寫。",
+    "notConfiguredHint": "這個安裝包沒有內建 AI-Stack 平台資訊，請聯絡管理員取得正式安裝包。",
     "loginSuccess": "已登入 AI-Stack",
     "logout": "登出",
     "balance": "餘額",
@@ -5983,12 +5983,9 @@
     },
     "settings": {
       "title": "AI-Stack 帳號",
-      "description": "登入 AI-Stack 使用的應用標識，由 AI-Stack 平台管理員分配。",
-      "clientId": "應用標識（client_id）",
       "rechargeUrl": "儲值頁位址",
       "rechargeUrlHint": "留空時開啟 AI-Stack 平台首頁",
-      "save": "儲存",
-      "redirectHint": "請把本應用在 AI-Stack 平台登記為「公開用戶端」，回呼位址填 http://127.0.0.1/callback，權限包含 openid profile email tenant api_key。"
+      "save": "儲存"
     }
   }
 }

@@ -1,9 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { AppId } from "./types";
 
-/** AI-Stack 登录用的环境配置（设置页可改；平台地址内置在后端，不在这里） */
+/** AI-Stack 的可改设置；平台地址和 client_id 内置在后端，不在这里 */
 export interface AiStackConfig {
-  clientId: string;
   /** 「充值」打开的页面，留空时打开平台地址 */
   rechargeUrl: string;
 }
@@ -21,7 +20,7 @@ export interface AiStackSession {
   loggedIn: boolean;
   user: AiStackUser | null;
   issuer: string;
-  /** 内置了平台地址、也有 client_id，可以发起登录 */
+  /** 内置了平台地址和 client_id，可以发起登录 */
   configured: boolean;
 }
 

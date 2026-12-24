@@ -5945,7 +5945,7 @@
     "loggingIn": "Waiting for browser sign-in…",
     "loginTitle": "AI-Stack account",
     "loginHint": "Sign in to set up every tool with AI-Stack in one click.",
-    "notConfiguredHint": "AI-Stack sign-in is not set up yet. Fill in the client_id under Settings first.",
+    "notConfiguredHint": "This build has no AI-Stack platform details built in. Ask your admin for the official installer.",
     "loginSuccess": "Signed in to AI-Stack",
     "logout": "Sign out",
     "balance": "Balance",
@@ -5981,12 +5981,9 @@
     },
     "settings": {
       "title": "AI-Stack account",
-      "description": "The app ID used to sign in to AI-Stack, issued by the AI-Stack platform admin.",
-      "clientId": "App ID (client_id)",
       "rechargeUrl": "Top-up page",
       "rechargeUrlHint": "Leave empty to open the AI-Stack home page",
-      "save": "Save",
-      "redirectHint": "Register this app on AI-Stack as a public client with the redirect URI http://127.0.0.1/callback and the scopes openid profile email tenant api_key."
+      "save": "Save"
     }
   }
 }

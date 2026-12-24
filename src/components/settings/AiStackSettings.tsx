@@ -10,9 +10,9 @@ import {
   SettingsRow,
 } from "@/components/settings/SettingsLayout";
 
-const EMPTY: AiStackConfig = { clientId: "", rechargeUrl: "" };
+const EMPTY: AiStackConfig = { rechargeUrl: "" };
 
-/** 设置 › 通用：AI-Stack 登录用的 client_id 和充值页。平台地址内置在程序里，这里不提供。 */
+/** 设置 › 通用：AI-Stack 的充值页地址。平台地址和 client_id 内置在程序里，这里不提供。 */
 export function AiStackSettings() {
   const { t } = useTranslation();
   const { data } = useAiStackConfig();
@@ -23,20 +23,13 @@ export function AiStackSettings() {
     if (data) setDraft(data);
   }, [data]);
 
-  const dirty =
-    !!data &&
-    (draft.clientId !== data.clientId ||
-      draft.rechargeUrl !== data.rechargeUrl);
+  const dirty = !!data && draft.rechargeUrl !== data.rechargeUrl;
   const update = (patch: Partial<AiStackConfig>) =>
     setDraft((current) => ({ ...current, ...patch }));
 
   return (
     <SettingsBlock
       title={t("aistack.settings.title")}
-      help={{
-        title: t("aistack.settings.title"),
-        body: t("aistack.settings.redirectHint"),
-      }}
       actions={
         <Button
           variant="outline"
@@ -44,7 +37,6 @@ export function AiStackSettings() {
           disabled={!dirty || save.isPending}
           onClick={() =>
             save.mutate({
-              clientId: draft.clientId.trim(),
               rechargeUrl: draft.rechargeUrl.trim(),
             })
           }
@@ -54,20 +46,6 @@ export function AiStackSettings() {
       }
     >
       <SettingsCard>
-        <SettingsRow
-          label={t("aistack.settings.clientId")}
-          description={t("aistack.settings.description")}
-          htmlFor="aistack-client-id"
-          control={
-            <Input
-              id="aistack-client-id"
-              className="h-8 w-[260px]"
-              value={draft.clientId}
-              spellCheck={false}
-              onChange={(event) => update({ clientId: event.target.value })}
-            />
-          }
-        />
         <SettingsRow
           label={t("aistack.settings.rechargeUrl")}
           description={t("aistack.settings.rechargeUrlHint")}

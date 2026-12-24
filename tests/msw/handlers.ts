@@ -192,7 +192,6 @@ export const handlers = [
   ),
   http.post(`${TAURI_ENDPOINT}/aistack_get_config`, () =>
     success({
-      clientId: "",
       rechargeUrl: "",
     }),
   ),
