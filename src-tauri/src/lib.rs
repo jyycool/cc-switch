@@ -489,6 +489,12 @@ fn handle_second_instance(app: &tauri::AppHandle, args: Vec<String>) {
     }
 }
 
+/// 主页面首次加载完成（或等不及了）：主窗口由此首次显示，只处理一次
+#[cfg(target_os = "windows")]
+static STARTUP_PAGE_LOADED: AtomicBool = AtomicBool::new(false);
+#[cfg(target_os = "windows")]
+const STARTUP_PAGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(8);
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     // WebKit caches its process-wide renderer settings before creating the first view.
@@ -557,13 +563,13 @@ pub fn run() {
 
     #[cfg(target_os = "windows")]
     {
-        let startup_page_handled = AtomicBool::new(false);
         builder = builder.on_page_load(move |webview, payload| {
             if webview.label() == "main"
                 && payload.event() == tauri::webview::PageLoadEvent::Finished
                 && payload.url().scheme() != "about"
-                && !startup_page_handled.swap(true, Ordering::Relaxed)
-                && !crate::settings::get_settings().silent_startup
+                && !STARTUP_PAGE_LOADED.swap(true, Ordering::Relaxed)
+                && (auto_launch::opened_by_user()
+                    || !crate::settings::get_settings().silent_startup)
             {
                 let window = webview.window();
                 if let Some(main) = webview.app_handle().get_webview_window("main") {
@@ -1618,6 +1624,15 @@ pub fn run() {
 
             // 静默启动：根据设置决定是否显示主窗口
             let settings = crate::settings::get_settings();
+            #[cfg(target_os = "windows")]
+            auto_launch::upgrade_auto_launch_entry();
+            let must_show = startup_deeplink || auto_launch::opened_by_user();
+            if settings.lightweight_mode && must_show {
+                // 这次不进轻量模式，下次开机自启也不该再按它恢复
+                if let Err(e) = crate::settings::set_lightweight_mode(false) {
+                    log::warn!("保存轻量模式状态失败: {e}");
+                }
+            }
             if let Some(window) = app.get_webview_window("main") {
                 // 在窗口首次显示前同步装饰状态，避免前端加载后再切换导致标题栏闪烁
                 // Linux：由设置决定（解决 Wayland 下系统窗口按钮不可用的问题）
@@ -1633,16 +1648,17 @@ pub fn run() {
                 // 放在装饰设置之后，按最终的窗口外框计算。
                 #[cfg(not(target_os = "linux"))]
                 window_fit::fit_to_work_area(&window);
-                // 上次退出时在轻量模式 / 开了静默启动：照旧只留托盘。由深链接冷启动的要给用户看
+                // 上次退出时在轻量模式 / 开了静默启动：照旧只留托盘。用户自己打开的（Windows 上能
+                // 分辨）一定显示窗口。由深链接冷启动的要给用户看
                 // 导入对话框，两种都按正常启动处理：上面 get_current 已经显示过窗口，在 Windows /
                 // Linux 上是同步显示的，这里再 hide 就会把导入对话框藏起来。
-                if settings.lightweight_mode && !startup_deeplink {
+                if settings.lightweight_mode && !must_show {
                     if let Err(e) = crate::lightweight::enter_lightweight_mode(app.handle()) {
                         log::error!("启动时恢复轻量模式失败: {e}");
                     } else {
                         log::info!("上次退出时在轻量模式，启动后已恢复");
                     }
-                } else if settings.silent_startup && !startup_deeplink {
+                } else if settings.silent_startup && !must_show {
                     // 静默启动模式：保持窗口隐藏
                     if window.hide().is_ok() {
                         let _ = window.emit("main-window-visibility-changed", ());
@@ -1659,7 +1675,19 @@ pub fn run() {
                         let _ = window.emit("main-window-visibility-changed", ());
                     }
                     #[cfg(target_os = "windows")]
-                    log::info!("正常启动模式：等待主页面加载完成后显示主窗口");
+                    {
+                        log::info!("正常启动模式：等待主页面加载完成后显示主窗口");
+                        // 页面一直没加载完也要把窗口显示出来，不能只留一个托盘图标
+                        let window = window.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(STARTUP_PAGE_TIMEOUT);
+                            if !STARTUP_PAGE_LOADED.swap(true, Ordering::Relaxed) {
+                                log::warn!("主页面迟迟没有加载完成，先显示主窗口");
+                                tray::reveal_main_window(&window, "startup-timeout");
+                                let _ = window.emit("main-window-visibility-changed", ());
+                            }
+                        });
+                    }
                     #[cfg(not(target_os = "windows"))]
                     log::info!("正常启动模式：主窗口已显示");
 
