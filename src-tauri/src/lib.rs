@@ -554,7 +554,7 @@ pub fn run() {
         builder = builder.plugin(
             tauri::plugin::Builder::<_, ()>::new("single-instance-startup")
                 .setup(move |_, _| {
-                    drop(startup_turn);
+                    single_instance::finish(startup_turn);
                     Ok(())
                 })
                 .build(),
@@ -1625,7 +1625,16 @@ pub fn run() {
             // 静默启动：根据设置决定是否显示主窗口
             let settings = crate::settings::get_settings();
             #[cfg(target_os = "windows")]
-            auto_launch::upgrade_auto_launch_entry();
+            {
+                log::info!(
+                    "本次启动: v{} 进程 {} {:?} 用户打开={}",
+                    app.package_info().version,
+                    std::process::id(),
+                    std::env::current_exe().unwrap_or_default(),
+                    auto_launch::opened_by_user()
+                );
+                auto_launch::upgrade_auto_launch_entry();
+            }
             let must_show = startup_deeplink || auto_launch::opened_by_user();
             if settings.lightweight_mode && must_show {
                 // 这次不进轻量模式，下次开机自启也不该再按它恢复
