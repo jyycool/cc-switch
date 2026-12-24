@@ -1,4 +1,7 @@
-<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="512" height="512" rx="116" fill="#1677FF"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M213 112H299L416 400H335L313 340H199L177 400H96L213 112ZM256 184L221 280H291L256 184Z" fill="#FFFFFF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4.5 4.5 760 760" role="img" aria-label="AI-Stack">
+  <rect x="8.5" y="8.5" width="752" height="752" rx="171" fill="#ffffff" stroke="#d9d9de" stroke-width="8"/>
+  <rect x="112" y="128" width="257" height="257" fill="#000000"/>
+  <rect x="400" y="128" width="257" height="257" fill="#cc1414"/>
+  <rect x="112" y="416" width="257" height="225" fill="#aba7a3"/>
+  <rect x="416" y="432" width="225" height="193" fill="none" stroke="#000000" stroke-width="32"/>
 </svg>
