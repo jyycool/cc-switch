@@ -34,6 +34,14 @@ export interface AiStackBalance {
 /** 「一键配置」加出来的卡片的分类，供应商页按它分组 */
 export const AISTACK_CATEGORY = "aistack";
 
+export interface AiStackConfigureResult {
+  id: string;
+  /** 卡片里现有的平台模型数；0 是这个应用的卡片没有模型列表 */
+  models: number;
+  /** 卡片配好了，但模型列表没加上 */
+  modelsError: string | null;
+}
+
 export const aistackApi = {
   getConfig: () => invoke<AiStackConfig>("aistack_get_config"),
   setConfig: (config: AiStackConfig) =>
@@ -45,5 +53,5 @@ export const aistackApi = {
   getBalance: () => invoke<AiStackBalance>("aistack_get_balance"),
   openRecharge: () => invoke<void>("aistack_open_recharge"),
   configureApp: (app: AppId) =>
-    invoke<string>("aistack_configure_app", { app }),
+    invoke<AiStackConfigureResult>("aistack_configure_app", { app }),
 };

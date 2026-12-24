@@ -95,6 +95,8 @@ pub use mcp::{import_from_claude, import_from_codex, sync_single_server_to_codex
 pub use prompt::Prompt;
 pub use provider::{Provider, ProviderMeta};
 #[doc(hidden)]
+pub use services::aistack::PlatformModel;
+#[doc(hidden)]
 pub use services::provider::claude_direct::settle_claude_tombstones;
 pub use services::{
     profile::{ProfilePayload, ProfileScope, ProfileService, NO_ACTIVE_PROMPT},

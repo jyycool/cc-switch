@@ -5952,6 +5952,8 @@
     "configureFor": "Set up AI-Stack for {{app}}",
     "configureButton": "Set up AI-Stack",
     "configured": "AI-Stack is set up and in use",
+    "configuredWithModels": "AI-Stack is set up and in use, with {{count}} models",
+    "modelsNotAdded": "AI-Stack is set up, but its models couldn't be added",
     "configSaved": "AI-Stack settings saved",
     "roles": {
       "owner": "Owner",

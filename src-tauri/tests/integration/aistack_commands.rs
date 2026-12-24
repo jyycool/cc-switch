@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use cc_switch_lib::{apply_aistack_card, AppType};
+use cc_switch_lib::{apply_aistack_card, replace_models, AppType, PlatformModel};
 
 use crate::support::{create_test_state, ensure_test_home, reset_test_fs, test_mutex};
 
@@ -75,6 +75,94 @@ fn check(state: &cc_switch_lib::AppState, app: &AppType) -> Result<(), String> {
     // 应用自己的配置文件里也要是新 Key
     if !live_files_contain(ensure_test_home(), &second_key) {
         return Err("no live config file has the new key".into());
+    }
+
+    // 卡片的模型列表换成平台的：平台没有的去掉，再配置一次结果不变
+    let models = [
+        ("claude-sonnet-5", Some(200_000), Some(64_000)),
+        ("claude-opus-5", Some(200_000), Some(64_000)),
+        ("gpt-5.2", Some(272_000), None),
+        ("qwen/Qwen3.5-Max:free", None, None),
+    ]
+    .map(|(id, context, output)| PlatformModel {
+        id: id.into(),
+        name: format!("Name of {id}"),
+        context,
+        output,
+    });
+    let add = |models: &[PlatformModel]| {
+        replace_models(
+            state,
+            app,
+            &id,
+            "https://other.example",
+            &second_key,
+            models,
+        )
+        .map_err(|e| format!("replace models: {e}"))
+    };
+    let expected = match app {
+        AppType::Gemini | AppType::GrokBuild | AppType::Agy => 0,
+        AppType::ClaudeDesktop => 2,
+        _ => models.len(),
+    };
+    let retired = PlatformModel {
+        id: "retired-model".into(),
+        name: "retired-model".into(),
+        ..Default::default()
+    };
+    add(&[retired])?;
+    if matches!(app, AppType::Kimi) {
+        // Kimi 正用着的默认模型不许移除：只留它
+        let list = read(&id)?.settings_config["models"].clone();
+        if list.as_object().map(|list| list.len()) != Some(2) {
+            return Err(format!("expected the new model and the default: {list}"));
+        }
+    }
+    let count = add(&models)?;
+    if count != expected {
+        return Err(format!("{count} models instead of {expected}"));
+    }
+    let stored = |state: &cc_switch_lib::AppState| {
+        let cards = state.db.get_all_providers(app).unwrap();
+        serde_json::to_value(&cards).unwrap()
+    };
+    let cards = stored(state);
+    let text = cards.to_string();
+    if text.contains("retired-model") || live_files_contain(ensure_test_home(), "retired-model") {
+        return Err(format!("the old list is still there: {cards}"));
+    }
+    for model in &models[..expected] {
+        if !text.contains(&model.id) {
+            return Err(format!("{} missing in {cards}", model.id));
+        }
+        // Claude Code 的列表只在聚合模式发布，直连时写档位
+        let listed_live = !matches!(app, AppType::Claude);
+        if listed_live && !live_files_contain(ensure_test_home(), &model.id) {
+            return Err(format!("{} not in the live config", model.id));
+        }
+    }
+    add(&models)?;
+    if stored(state) != cards {
+        return Err("replacing the models twice changed the card".into());
+    }
+
+    let card = read(&id)?;
+    let settings = &card.settings_config;
+    if matches!(app, AppType::Claude)
+        && (settings["env"]["ANTHROPIC_DEFAULT_OPUS_MODEL"] != "claude-opus-5"
+            || settings["env"]["ANTHROPIC_DEFAULT_HAIKU_MODEL"] != "claude-sonnet-5")
+    {
+        return Err(format!("model mapping {settings}"));
+    }
+    if matches!(app, AppType::Codex) {
+        // 导入时写的 gpt-5-codex 平台没有，换成平台有的，并排在目录第一行
+        let config = settings["config"].as_str().unwrap_or_default();
+        if !config.contains("model = \"gpt-5.2\"")
+            || settings["modelCatalog"]["models"][0]["model"] != "gpt-5.2"
+        {
+            return Err(format!("default model {settings}"));
+        }
     }
     Ok(())
 }

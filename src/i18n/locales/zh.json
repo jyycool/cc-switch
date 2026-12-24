@@ -5954,6 +5954,8 @@
     "configureFor": "为 {{app}} 一键配置 AI-Stack",
     "configureButton": "一键配置 AI-Stack",
     "configured": "已配置 AI-Stack 并切换过去",
+    "configuredWithModels": "已配置 AI-Stack 并切换过去，共 {{count}} 个模型",
+    "modelsNotAdded": "AI-Stack 已配置好，但模型列表没有加上",
     "configSaved": "AI-Stack 设置已保存",
     "roles": {
       "owner": "所有者",

@@ -788,34 +788,78 @@ pub async fn balance() -> Result<AiStackBalance, AppError> {
         .ok_or_else(|| AppError::Message("AI-Stack API Key 已失效，请重新登录".into()))
 }
 
-/// 新建卡片时用的模型：取平台给这把 Key 开放的模型列表，从里面挑一个。
-/// Key 被停用时重取一把再试，`api_key` 换成新的。
-pub async fn default_model(issuer: &str, api_key_in_use: &mut String) -> Result<String, AppError> {
-    let mut result = list_models(issuer, api_key_in_use).await;
-    if matches!(&result, Err(e) if e.contains("HTTP 401") || e.contains("HTTP 403")) {
-        *api_key_in_use = api_key(true).await?;
-        result = list_models(issuer, api_key_in_use).await;
-    }
-    let models =
-        result.map_err(|e| AppError::Message(format!("获取 AI-Stack 模型列表失败: {e}")))?;
-    pick_model(&models)
-        .map(str::to_string)
-        .ok_or_else(|| AppError::Message("AI-Stack 没有返回可用的模型，请联系平台管理员".into()))
+/// 平台给这把 Key 开放的一个聊天模型
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PlatformModel {
+    pub id: String,
+    pub name: String,
+    pub context: Option<u64>,
+    pub output: Option<u64>,
 }
 
-async fn list_models(issuer: &str, key: &str) -> Result<Vec<String>, String> {
-    let models = crate::services::model_fetch::fetch_models(
-        &format!("{issuer}/v1"),
-        key,
-        false,
-        None,
-        None,
-        None,
-        None,
-        false,
-    )
-    .await?;
-    Ok(models.into_iter().map(|model| model.id).collect())
+/// 这把 Key 能用的聊天模型（不含图片、视频、向量等）。Key 被停用时重取一把再试，
+/// `api_key_in_use` 换成新的。
+pub async fn chat_models(
+    issuer: &str,
+    api_key_in_use: &mut String,
+) -> Result<Vec<PlatformModel>, AppError> {
+    let models = match list_models(issuer, api_key_in_use).await? {
+        Some(models) => models,
+        None => {
+            *api_key_in_use = api_key(true).await?;
+            list_models(issuer, api_key_in_use)
+                .await?
+                .ok_or_else(|| AppError::Message("AI-Stack API Key 已失效，请重新登录".into()))?
+        }
+    };
+    if models.is_empty() {
+        return Err(AppError::Message(
+            "AI-Stack 没有返回可用的模型，请联系平台管理员".into(),
+        ));
+    }
+    Ok(models)
+}
+
+/// `None`：Key 失效
+async fn list_models(issuer: &str, key: &str) -> Result<Option<Vec<PlatformModel>>, AppError> {
+    let response = crate::proxy::http_client::get()
+        .get(format!("{issuer}/api/apikey/models?category=chat"))
+        .bearer_auth(key)
+        .timeout(HTTP_TIMEOUT)
+        .send()
+        .await
+        .map_err(|e| AppError::Message(format!("获取 AI-Stack 模型列表失败：{e}")))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
+        return Ok(None);
+    }
+    let body: Value = response.json().await.unwrap_or(Value::Null);
+    let list = body.pointer("/data/list").and_then(Value::as_array);
+    if !status.is_success() || body.get("code").and_then(Value::as_i64) != Some(0) {
+        let message = body.get("message").and_then(Value::as_str).unwrap_or("");
+        return Err(AppError::Message(
+            format!("获取 AI-Stack 模型列表失败：{status} {message}")
+                .trim()
+                .to_string(),
+        ));
+    }
+    let mut models: Vec<PlatformModel> = Vec::new();
+    for item in list.into_iter().flatten() {
+        let text = |key: &str| item.get(key).and_then(Value::as_str).unwrap_or("").trim();
+        let tokens = |key: &str| item.get(key).and_then(Value::as_u64).filter(|n| *n > 0);
+        let id = text("model_id");
+        if id.is_empty() || models.iter().any(|model| model.id == id) {
+            continue;
+        }
+        let name = text("model_name");
+        models.push(PlatformModel {
+            id: id.to_string(),
+            name: if name.is_empty() { id } else { name }.to_string(),
+            context: tokens("max_context_tokens"),
+            output: tokens("max_output_tokens"),
+        });
+    }
+    Ok(Some(models))
 }
 
 /// 模型名里的版本号，如 `claude-sonnet-4-5-20250929` → `[4, 5]`（日期不算）
@@ -826,19 +870,23 @@ fn model_version(id: &str) -> Vec<u32> {
         .collect()
 }
 
-/// 按编程常用的系列依次找，同系列取版本最新的，再取名字最短的（不带 `-mini`、`-thinking`
-/// 这类后缀）；都没有时用列表里的第一个。用户之后可以在卡片里改。
-fn pick_model(models: &[String]) -> Option<&str> {
-    ["claude-sonnet", "gpt-5", "claude", "gpt"]
+/// 名字含 `family` 的模型里版本最新的，再取名字最短的（不带 `-mini`、`-thinking` 这类后缀）
+pub fn newest_model<'a>(models: &'a [PlatformModel], family: &str) -> Option<&'a str> {
+    models
         .iter()
-        .find_map(|family| {
-            models
-                .iter()
-                .filter(|id| id.to_ascii_lowercase().contains(family))
-                .max_by_key(|id| (model_version(id), std::cmp::Reverse(id.len())))
-        })
-        .or_else(|| models.first())
-        .map(String::as_str)
+        .map(|model| model.id.as_str())
+        .filter(|id| id.to_ascii_lowercase().contains(family))
+        .max_by_key(|id| (model_version(id), std::cmp::Reverse(id.len())))
+}
+
+/// 默认模型：先按 `preferred` 再按编程常用的系列依次找，都没有时用列表里的第一个。
+/// 用户之后可以在卡片里改。
+pub fn pick_model<'a>(models: &'a [PlatformModel], preferred: &[&str]) -> Option<&'a str> {
+    preferred
+        .iter()
+        .chain(&["claude-sonnet", "gpt-5", "claude", "gpt"])
+        .find_map(|family| newest_model(models, family))
+        .or_else(|| models.first().map(|model| model.id.as_str()))
 }
 
 /// 退出：撤销 refresh_token（作废该授权下全部令牌），再删本地文件。撤销失败也照样退出。
@@ -885,8 +933,14 @@ mod tests {
     #[test]
     fn pick_model_prefers_the_newest_plain_coding_model() {
         let pick = |ids: &[&str]| {
-            let ids: Vec<String> = ids.iter().map(|id| id.to_string()).collect();
-            pick_model(&ids).map(str::to_string)
+            let models: Vec<PlatformModel> = ids
+                .iter()
+                .map(|id| PlatformModel {
+                    id: id.to_string(),
+                    ..Default::default()
+                })
+                .collect();
+            pick_model(&models, &[]).map(str::to_string)
         };
         assert_eq!(
             pick(&[
@@ -911,14 +965,17 @@ mod tests {
 
     /// 本机假平台：核对请求路径和 Key，返回一份模型列表
     #[tokio::test]
-    async fn default_model_reads_the_platform_model_list() {
+    async fn chat_models_reads_the_platform_model_list() {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let issuer = format!("http://{}", listener.local_addr().unwrap());
         let server = tokio::spawn(async move {
             let (mut stream, _) = listener.accept().await.unwrap();
             let mut buf = vec![0u8; 4096];
             let n = stream.read(&mut buf).await.unwrap();
-            let body = r#"{"data":[{"id":"deepseek-chat"},{"id":"claude-sonnet-5"}]}"#;
+            let body = r#"{"code":0,"message":"ok","data":{"list":[
+                {"id":1,"model_id":"deepseek-chat","model_name":"","max_context_tokens":0},
+                {"id":2,"model_id":"claude-sonnet-5","model_name":"Claude Sonnet 5",
+                 "max_context_tokens":200000,"max_output_tokens":64000}]}}"#;
             let response = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 body.len()
@@ -928,11 +985,23 @@ mod tests {
         });
         let mut key = "sk-test".to_string();
         assert_eq!(
-            default_model(&issuer, &mut key).await.unwrap(),
-            "claude-sonnet-5"
+            chat_models(&issuer, &mut key).await.unwrap(),
+            [
+                PlatformModel {
+                    id: "deepseek-chat".into(),
+                    name: "deepseek-chat".into(),
+                    ..Default::default()
+                },
+                PlatformModel {
+                    id: "claude-sonnet-5".into(),
+                    name: "Claude Sonnet 5".into(),
+                    context: Some(200_000),
+                    output: Some(64_000),
+                },
+            ]
         );
         let request = server.await.unwrap();
-        assert!(request.starts_with("get /v1/models "));
+        assert!(request.starts_with("get /api/apikey/models?category=chat "));
         assert!(request.contains("authorization: bearer sk-test"));
     }
 

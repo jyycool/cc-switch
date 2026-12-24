@@ -90,7 +90,7 @@ export function useSaveAiStackConfig() {
   });
 }
 
-/** 一键配置：没登录先登录，再在当前应用里加 / 切到 AI-Stack 卡 */
+/** 一键配置：没登录先登录，再在当前应用里加 / 切到 AI-Stack 卡，并换成平台的模型列表 */
 export function useAiStackConfigureApp() {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
@@ -103,14 +103,25 @@ export function useAiStackConfigureApp() {
       }
       return aistackApi.configureApp(app);
     },
-    onSuccess: async (_id, app) => {
+    onSuccess: async ({ models, modelsError }, app) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["providers", app] }),
         queryClient.invalidateQueries({ queryKey: [app] }),
         refreshAdditiveLiveState(queryClient, app),
         queryClient.invalidateQueries({ queryKey: aistackKeys.balance }),
       ]);
-      toast.success(t("aistack.configured"));
+      if (modelsError) {
+        toast.warning(t("aistack.modelsNotAdded"), {
+          description: modelsError,
+          closeButton: true,
+        });
+      } else {
+        toast.success(
+          models > 0
+            ? t("aistack.configuredWithModels", { count: models })
+            : t("aistack.configured"),
+        );
+      }
     },
     onError: (error) => toast.error(errorText(error)),
   });
