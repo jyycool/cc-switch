@@ -170,7 +170,7 @@ Backend (Tauri 2 + Rust)
 │   │   ├── proxy/            # Local routing: forwarding, format conversion, circuit breaking, billing
 │   │   ├── mcp/              # MCP sync for each tool
 │   │   ├── session_manager/  # Session scanning and terminal resume
-│   │   ├── deeplink/         # ccswitch:// protocol
+│   │   ├── deeplink/         # aiswitch:// protocol
 │   │   └── *_config.rs, pi_config/  # Live config read/write for each tool
 │   └── tests/                # Backend integration tests
 ├── tests/                    # Frontend tests (vitest)
@@ -438,7 +438,7 @@ Backend (Tauri 2 + Rust)
 │   │   ├── proxy/            # 本地路由：转发、格式转换、熔断、计费
 │   │   ├── mcp/              # 各工具的 MCP 同步
 │   │   ├── session_manager/  # 会话扫描与终端恢复
-│   │   ├── deeplink/         # ccswitch:// 协议
+│   │   ├── deeplink/         # aiswitch:// 协议
 │   │   └── *_config.rs、pi_config/  # 各工具 live 配置的读写
 │   └── tests/                # 后端集成测试
 ├── tests/                    # 前端测试（vitest）

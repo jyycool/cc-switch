@@ -430,7 +430,7 @@ paru -S cc-switch-bin
 
 - **클라우드 동기화** — WebDAV(Jianguoyun, Nextcloud, Synology NAS 등) 또는 S3 호환 스토리지(AWS S3, Cloudflare R2, Alibaba Cloud OSS, Tencent Cloud COS 등)로 기기 간에 동기화합니다. CC Switch 설정 디렉터리를 Dropbox, OneDrive, iCloud 같은 클라우드 드라이브 폴더에 둘 수도 있습니다
 - **CLI 도구 관리** — 사이드바의 "앱" 페이지에서 Claude Code, Codex 같은 명령줄 도구의 현재 버전과 최신 버전을 확인하고, 원클릭으로 설치, 업그레이드, 전체 업그레이드를 하며, 중복 설치를 진단합니다. Windows에서는 WSL 안의 도구도 관리할 수 있습니다 (자주 묻는 질문 참고)
-- **Deep Link** (`ccswitch://`) — 링크 하나로 공급자, MCP 서버, 프롬프트를 가져오거나 스킬 저장소를 추가합니다. [온라인 생성기](https://ccswitch.io/deplink.html)로 링크를 만들 수 있으며, 가져오기 버튼을 넣고 싶은 사이트 운영자는 [연동 가이드](https://github.com/farion1231/cc-switch/blob/main/docs/guides/deeplink-site-integration-guide-en.md)를 따르세요
+- **Deep Link** (`aiswitch://`) — 링크 하나로 공급자, MCP 서버, 프롬프트를 가져오거나 스킬 저장소를 추가합니다. [온라인 생성기](deplink.html)로 링크를 만들 수 있으며, 가져오기 버튼을 넣고 싶은 사이트 운영자는 [연동 가이드](https://github.com/farion1231/cc-switch/blob/main/docs/guides/deeplink-site-integration-guide-en.md)를 따르세요
 - **기본 제공 유틸리티** — Claude Code의 첫 실행 확인 건너뛰기, AI 표기 숨기기, VS Code Claude Code 확장이 CC Switch의 공급자 전환을 따르게 하기 등
 - 다크 / 라이트 / 시스템 테마, 자동 실행, 자동 업데이트, 원자적 쓰기, 자동 백업("설정 → 데이터"에서 모든 백업의 위치와 차지하는 공간 확인), i18n (중국어 간체, 중국어 번체, 영어, 일본어, 한국어, 터키어, 러시아어, 독일어)
 

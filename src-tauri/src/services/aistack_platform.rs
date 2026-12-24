@@ -4,6 +4,9 @@
 pub const ISSUER: &str = "https://api.example.com";
 
 /// 平台分配的 client_id（公开客户端，不是密钥，不要填 client_secret）。
-/// 在平台登记时回调地址填 `http://127.0.0.1/callback`，
-/// 权限填 `openid profile email tenant api_key`。
+/// 在平台登记时回调地址填下面的 `REDIRECT_URI`，权限填 `openid profile email tenant api_key`。
 pub const CLIENT_ID: &str = "";
+
+/// 登录回调地址：系统把它交给本应用（协议在 `tauri.conf.json` 和 `Info.plist` 登记）。
+/// 平台登记的回调地址要和它一字不差。
+pub const REDIRECT_URI: &str = "aiswitch://callback";

@@ -313,7 +313,7 @@ fn runtime_log_level_allows(level: log::Level, max_level: log::LevelFilter) -> b
     max_level.to_level().is_some_and(|maximum| level <= maximum)
 }
 
-/// 统一处理 ccswitch:// 深链接 URL
+/// 统一处理 aiswitch:// 深链接 URL
 ///
 /// - 解析 URL，把结果（或错误）暂存为待处理深链接，再发 `deeplink-pending` 通知前端来读
 ///   （前端可能还没挂载，见 `deeplink::PendingDeepLink`）
@@ -324,7 +324,7 @@ fn handle_deeplink_url(
     focus_main_window: bool,
     source: &str,
 ) -> bool {
-    if !url_str.starts_with("ccswitch://") {
+    if url::Url::parse(url_str).map_or(true, |url| url.scheme() != crate::deeplink::SCHEME) {
         return false;
     }
 
@@ -332,6 +332,19 @@ fn handle_deeplink_url(
         "✓ Deep link URL detected from {source}: {}",
         url_for_log(url_str)
     );
+
+    // AI-Stack 登录回调：交给等待中的登录，不走导入
+    if crate::services::aistack::is_login_callback(url_str) {
+        if !crate::services::aistack::deliver_callback(url_str) {
+            log::warn!("✗ 没有与这条登录回调对应的登录，已忽略");
+        }
+        if focus_main_window {
+            if let Some(window) = app.get_webview_window("main") {
+                tray::reveal_main_window(&window, "login-callback");
+            }
+        }
+        return true;
+    }
 
     let pending = match crate::deeplink::parse_deeplink_url(url_str) {
         Ok(request) => {
@@ -435,7 +448,7 @@ fn raise_open_file_limit() {
     }
 }
 
-/// 又启动了一个实例（或经命令行打开 ccswitch:// 链接）：退出轻量模式、处理链接、把主窗口拿到前台。
+/// 又启动了一个实例（或经命令行打开 aiswitch:// 链接）：退出轻量模式、处理链接、把主窗口拿到前台。
 /// 在后台线程上调用（见 single_instance 回调），一次处理一个：连着启动两次时，
 /// 不能两边都看到主窗口不在、各建一个。
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
@@ -1214,12 +1227,24 @@ pub fn run() {
                 {
                     // Use Tauri's path API to get correct path (includes app identifier)
                     // tauri-plugin-deep-link writes to: ~/.local/share/com.ccswitch.desktop/applications/cc-switch-handler.desktop
-                    // Only register if .desktop file doesn't exist to avoid overwriting user customizations
+                    // Only register if the .desktop file doesn't handle our scheme yet, to avoid overwriting
+                    // user customizations (older versions registered ccswitch:// in the same file)
                     let should_register = app
                         .path()
                         .data_dir()
-                        .map(|d| !d.join("applications/cc-switch-handler.desktop").exists())
-                        .unwrap_or(true);
+                        .ok()
+                        .and_then(|d| {
+                            std::fs::read_to_string(
+                                d.join("applications/cc-switch-handler.desktop"),
+                            )
+                            .ok()
+                        })
+                        .is_none_or(|entry: String| {
+                            !entry.contains(&format!(
+                                "x-scheme-handler/{}",
+                                crate::deeplink::SCHEME
+                            ))
+                        });
 
                     if should_register {
                         if let Err(e) = app.deep_link().register_all() {
@@ -1261,7 +1286,7 @@ pub fn run() {
                         log::debug!("  URL[{i}]: {}", url_for_log(url_str));
 
                         if handle_deeplink_url(&app_handle, url_str, true, "on_open_url") {
-                            break; // Process only first ccswitch:// URL
+                            break; // Process only first aiswitch:// URL
                         }
                     }
                 }
@@ -2081,7 +2106,7 @@ pub fn run() {
         #[cfg(target_os = "macos")]
         {
             // macOS 在 Dock 图标被点击并重新激活应用时会触发 Reopen 事件，这里手动恢复主窗口。
-            // RunEvent::Opened（ccswitch:// 链接）不在这里处理：deep-link 插件的 on_event 已把它
+            // RunEvent::Opened（aiswitch:// 链接）不在这里处理：deep-link 插件的 on_event 已把它
             // 转成 on_open_url 回调，这里再处理一遍会让同一条链接触发两次导入。
             if let RunEvent::Reopen { .. } = event {
                 tray::show_main_window(app_handle);

@@ -430,7 +430,7 @@ paru -S cc-switch-bin
 
 - **雲端同步** — 透過 WebDAV（堅果雲、Nextcloud、Synology NAS 等）或相容 S3 的儲存空間（AWS S3、Cloudflare R2、阿里雲 OSS、騰訊雲 COS 等）在多台裝置間同步；你也可以把 CC Switch 設定目錄放進 Dropbox、OneDrive 或 iCloud 等雲端硬碟資料夾
 - **CLI 工具管理** — 在側欄的「應用」頁面查看 Claude Code、Codex 等命令列工具的目前版本與最新版本，一鍵安裝、升級或全部升級，並診斷重複安裝；在 Windows 上也能管理 WSL 內的工具（見常見問題）
-- **Deep Link**（`ccswitch://`） — 透過連結一鍵匯入供應商、MCP 伺服器與提示詞，或新增 Skill 儲存庫；可用[線上產生器](https://ccswitch.io/deplink.html)建立連結；想提供匯入按鈕的網站擁有者可參考[整合指南](https://github.com/farion1231/cc-switch/blob/main/docs/guides/deeplink-site-integration-guide-en.md)
+- **Deep Link**（`aiswitch://`） — 透過連結一鍵匯入供應商、MCP 伺服器與提示詞，或新增 Skill 儲存庫；可用[線上產生器](deplink.html)建立連結；想提供匯入按鈕的網站擁有者可參考[整合指南](https://github.com/farion1231/cc-switch/blob/main/docs/guides/deeplink-site-integration-guide-en.md)
 - **內建小工具** — 略過 Claude Code 的首次執行確認、隱藏 AI 署名、讓 VS Code 的 Claude Code 擴充功能跟隨 CC Switch 的供應商切換等
 - 深色 / 淺色 / 跟隨系統主題、開機自動啟動、自動更新、原子寫入、自動備份（在「設定 → 資料」中可查看每份備份的位置與佔用空間）、多語系介面（簡體中文、繁體中文、英文、日文、韓文、土耳其文、俄文、德文）
 

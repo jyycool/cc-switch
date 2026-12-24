@@ -1,7 +1,7 @@
 //! 「使用 AI-Stack 登录」：OAuth 2.0 授权码 + PKCE（公开客户端），按接入文档 11.3 的桌面方式实现。
 //!
-//! - 用系统浏览器打开授权页，回调走回环地址 `http://127.0.0.1:<随机端口>/callback`
-//!   （平台登记 `http://127.0.0.1/callback`，端口不参与匹配），不需要注册自定义协议。
+//! - 用系统浏览器打开授权页，平台登录后跳到 `aiswitch://callback?code=…&state=…`，系统把这个
+//!   链接交给本应用（`lib.rs` 的 `handle_deeplink_url`），再由 `deliver_callback` 交给等待中的登录。
 //! - 登录成功后用 access_token 取「该用户 × 本应用」的专用 API Key（`api_key` scope），
 //!   「一键配置 AI-Stack」用它在各应用里加一张卡；余额用这把 Key 查询。
 //! - 令牌和 Key 只写进 `~/.cc-switch/aistack_auth.json`（Unix 下 0600），不进数据库、不写日志。
@@ -16,13 +16,11 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 
 use crate::config::{get_app_config_dir, write_json_file, write_json_file_private};
 use crate::error::AppError;
-use crate::services::aistack_platform::{CLIENT_ID, ISSUER};
+use crate::services::aistack_platform::{CLIENT_ID, ISSUER, REDIRECT_URI};
 use crate::sync_utils::MutexExt;
 
 /// `ISSUER` 还是这个占位值时不能登录
@@ -30,8 +28,6 @@ const PLACEHOLDER_ISSUER: &str = "https://api.example.com";
 const SCOPES: &str = "openid profile email tenant api_key";
 /// 授权码 5 分钟有效，用户在浏览器里登录（含两步验证）给足时间
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
-/// 回调连接建立后这么久还没发来请求行就关掉
-const CALLBACK_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
 /// access_token 到期前这么久就先刷新，免得请求途中过期
 const REFRESH_MARGIN_SECS: i64 = 60;
@@ -159,7 +155,15 @@ fn auth_path() -> std::path::PathBuf {
 static AUTH_LOCK: Mutex<()> = Mutex::new(());
 /// 同一时间只刷新一次：刷新令牌会轮换，拿同一个旧令牌刷两次会让平台作废整个授权
 static REFRESH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-static LOGIN_CANCEL: Mutex<Option<oneshot::Sender<()>>> = Mutex::new(None);
+/// 正在等回调的登录。同一时间只留一个：取走或换掉它，等待的一方就收到「已取消」。
+static PENDING_LOGIN: Mutex<Option<PendingLogin>> = Mutex::new(None);
+
+type CallbackParams = Vec<(String, String)>;
+
+struct PendingLogin {
+    state: String,
+    callback: oneshot::Sender<CallbackParams>,
+}
 
 pub fn load_config() -> AiStackConfig {
     std::fs::read(config_path())
@@ -344,85 +348,48 @@ async fn fetch_api_key(config: &AiStackConfig, access_token: &str) -> Result<Str
         .ok_or_else(|| AppError::Message("AI-Stack 没有返回 API Key".into()))
 }
 
-/// 回调页面：浏览器停在这里，告诉用户回到应用
-fn callback_page(ok: bool, message: &str) -> String {
-    let title = if ok { "登录成功" } else { "登录失败" };
-    let body = format!(
-        "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>{title}</title></head>\
-         <body style=\"font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;background:#f6f7f9\">\
-         <div style=\"text-align:center\"><h2 style=\"margin:0 0 8px\">{title}</h2><p style=\"color:#666;margin:0\">{}</p></div></body></html>",
-        html_escape(message)
-    );
-    format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n{body}",
-        body.len()
-    )
+/// `url` 是不是登录回调。有的浏览器会在 `callback` 后面补一个 `/`。
+pub fn is_login_callback(url: &str) -> bool {
+    url.split(['?', '#'])
+        .next()
+        .is_some_and(|base| base.trim_end_matches('/') == REDIRECT_URI)
 }
 
-fn html_escape(text: &str) -> String {
-    text.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-}
-
-type Callback = (Vec<(String, String)>, tokio::net::TcpStream);
-
-/// 等一次打到 `/callback` 的请求，返回它的查询参数。每个连接单独读：浏览器会预先建一些
-/// 不发请求的连接，不能让它们挡住真正的回调。
-async fn wait_for_callback(listener: TcpListener) -> Result<Callback, AppError> {
-    // 返回时 JoinSet 一起丢弃，还没读完的连接随之关闭
-    let mut connections = tokio::task::JoinSet::new();
-    loop {
-        tokio::select! {
-            accepted = listener.accept() => {
-                let (stream, _) = accepted
-                    .map_err(|e| AppError::Message(format!("等待登录回调失败: {e}")))?;
-                connections.spawn(async move {
-                    tokio::time::timeout(CALLBACK_READ_TIMEOUT, read_callback(stream))
-                        .await
-                        .ok()
-                        .flatten()
-                });
-            }
-            Some(finished) = connections.join_next() => {
-                if let Ok(Some(callback)) = finished {
-                    return Ok(callback);
-                }
-            }
-        }
-    }
-}
-
-/// 读一个连接的请求行；不是 `/callback`（如浏览器自己请求的 `/favicon.ico`）就回 404。
-async fn read_callback(mut stream: tokio::net::TcpStream) -> Option<Callback> {
-    let mut buf = vec![0u8; 8192];
-    let mut len = 0;
-    // 只需要请求行
-    while len < buf.len() {
-        let n = match stream.read(&mut buf[len..]).await {
-            Ok(0) | Err(_) => break,
-            Ok(n) => n,
-        };
-        len += n;
-        if buf[..len].windows(2).any(|w| w == b"\r\n") {
-            break;
-        }
-    }
-    let head = String::from_utf8_lossy(&buf[..len]);
-    let target = head.lines().next()?.split_whitespace().nth(1)?;
-    let url = url::Url::parse(&format!("http://127.0.0.1{target}")).ok()?;
-    if url.path() != "/callback" {
-        let _ = stream
-            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-            .await;
-        return None;
-    }
-    let params = url
+/// 把系统送来的回调交给等待中的登录。state 对不上的直接丢弃、登录继续等：
+/// 任何网页都能打开这个链接，不能让它打断或顶替正在进行的登录。
+pub fn deliver_callback(url: &str) -> bool {
+    let Ok(url) = url::Url::parse(url) else {
+        return false;
+    };
+    let params: CallbackParams = url
         .query_pairs()
         .map(|(k, v)| (k.into_owned(), v.into_owned()))
         .collect();
-    Some((params, stream))
+    let mut pending = PENDING_LOGIN.lock_recover();
+    if pending.is_none() || param(&params, "state") != pending.as_ref().map(|p| p.state.as_str()) {
+        return false;
+    }
+    pending
+        .take()
+        .is_some_and(|login| login.callback.send(params).is_ok())
+}
+
+/// 登记一次新的登录，顶掉上一次
+fn begin_login(state: &str) -> oneshot::Receiver<CallbackParams> {
+    let (callback, receiver) = oneshot::channel();
+    *PENDING_LOGIN.lock_recover() = Some(PendingLogin {
+        state: state.to_string(),
+        callback,
+    });
+    receiver
+}
+
+/// 这次登录不再等了；已经被新的登录顶掉时不动新的
+fn end_login(state: &str) {
+    let mut pending = PENDING_LOGIN.lock_recover();
+    if pending.as_ref().is_some_and(|login| login.state == state) {
+        *pending = None;
+    }
 }
 
 fn param<'a>(params: &'a [(String, String)], key: &str) -> Option<&'a str> {
@@ -437,14 +404,6 @@ pub async fn login(app: &tauri::AppHandle) -> Result<AiStackSession, AppError> {
     let config = load_config();
     config.validate()?;
 
-    let listener = TcpListener::bind("127.0.0.1:0")
-        .await
-        .map_err(|e| AppError::Message(format!("无法在本机监听登录回调: {e}")))?;
-    let port = listener
-        .local_addr()
-        .map_err(|e| AppError::Message(e.to_string()))?
-        .port();
-    let redirect_uri = format!("http://127.0.0.1:{port}/callback");
     let state = random_token(16);
     let nonce = random_token(16);
     let verifier = random_token(32);
@@ -455,53 +414,35 @@ pub async fn login(app: &tauri::AppHandle) -> Result<AiStackSession, AppError> {
         .query_pairs_mut()
         .append_pair("response_type", "code")
         .append_pair("client_id", config.client_id.trim())
-        .append_pair("redirect_uri", &redirect_uri)
+        .append_pair("redirect_uri", REDIRECT_URI)
         .append_pair("scope", SCOPES)
         .append_pair("state", &state)
         .append_pair("nonce", &nonce)
         .append_pair("code_challenge", &pkce_challenge(&verifier))
         .append_pair("code_challenge_method", "S256");
 
-    // 同一时间只留一个登录：再点一次登录就取消上一个
-    let (cancel_tx, cancel_rx) = oneshot::channel();
-    if let Some(previous) = LOGIN_CANCEL.lock_recover().replace(cancel_tx) {
-        let _ = previous.send(());
+    let callback = begin_login(&state);
+    if let Err(error) = crate::host_open::open_url(app, authorize.as_str()) {
+        end_login(&state);
+        return Err(AppError::Message(error));
     }
-
-    crate::host_open::open_url(app, authorize.as_str()).map_err(AppError::Message)?;
-
-    let outcome = tokio::select! {
-        result = tokio::time::timeout(LOGIN_TIMEOUT, wait_for_callback(listener)) => match result {
-            Ok(result) => result,
-            Err(_) => Err(AppError::Message("登录超时，请重新登录".into())),
-        },
-        _ = cancel_rx => Err(AppError::Message("已取消登录".into())),
+    let params = match tokio::time::timeout(LOGIN_TIMEOUT, callback).await {
+        Ok(Ok(params)) => params,
+        Ok(Err(_)) => return Err(AppError::Message("已取消登录".into())),
+        Err(_) => {
+            end_login(&state);
+            return Err(AppError::Message("登录超时，请重新登录".into()));
+        }
     };
-    let (params, mut stream) = outcome?;
-
-    let result = finish_login(&config, &params, &state, &redirect_uri, &verifier).await;
-    let page = match &result {
-        Ok(_) => callback_page(true, "已登录 AI-Stack，可以关闭此页面并回到应用。"),
-        Err(error) => callback_page(false, &error.to_string()),
-    };
-    let _ = stream.write_all(page.as_bytes()).await;
-    let _ = stream.shutdown().await;
-    result
+    finish_login(&config, &params, &verifier).await
 }
 
+/// `params` 的 state 已在 `deliver_callback` 里核对过
 async fn finish_login(
     config: &AiStackConfig,
     params: &[(String, String)],
-    expected_state: &str,
-    redirect_uri: &str,
     verifier: &str,
 ) -> Result<AiStackSession, AppError> {
-    // 先校验 state：不一致的回调直接丢弃（文档第 6 节）
-    if param(params, "state") != Some(expected_state) {
-        return Err(AppError::Message(
-            "登录回调校验失败（state 不匹配），请重新登录".into(),
-        ));
-    }
     if let Some(error) = param(params, "error") {
         let message = match error {
             "access_denied" => "你取消了授权，或所在组织尚未购买本应用".to_string(),
@@ -522,7 +463,7 @@ async fn finish_login(
             ("grant_type", "authorization_code"),
             ("client_id", client_id),
             ("code", code),
-            ("redirect_uri", redirect_uri),
+            ("redirect_uri", REDIRECT_URI),
             ("code_verifier", verifier),
         ],
     )
@@ -547,9 +488,7 @@ async fn finish_login(
 }
 
 pub fn cancel_login() {
-    if let Some(sender) = LOGIN_CANCEL.lock_recover().take() {
-        let _ = sender.send(());
-    }
+    PENDING_LOGIN.lock_recover().take();
 }
 
 fn not_logged_in() -> AppError {
@@ -758,6 +697,8 @@ pub async fn logout() -> Result<(), AppError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
 
     #[test]
     fn pkce_challenge_matches_rfc7636_example() {
@@ -874,48 +815,59 @@ mod tests {
         assert!(!saved.contains("issuer") && !saved.contains("clientId"));
     }
 
-    #[tokio::test]
-    async fn callback_listener_skips_other_paths_and_returns_query() {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let port = listener.local_addr().unwrap().port();
-        let waiter = tokio::spawn(wait_for_callback(listener));
-        let mut other = tokio::net::TcpStream::connect(("127.0.0.1", port))
-            .await
-            .unwrap();
-        other
-            .write_all(b"GET /favicon.ico HTTP/1.1\r\n\r\n")
-            .await
-            .unwrap();
-        let mut stream = tokio::net::TcpStream::connect(("127.0.0.1", port))
-            .await
-            .unwrap();
-        stream
-            .write_all(b"GET /callback?code=abc&state=xyz HTTP/1.1\r\nHost: x\r\n\r\n")
-            .await
-            .unwrap();
-        let (params, _) = waiter.await.unwrap().unwrap();
-        assert_eq!(param(&params, "code"), Some("abc"));
-        assert_eq!(param(&params, "state"), Some("xyz"));
+    #[test]
+    fn only_the_registered_address_is_a_login_callback() {
+        for url in [
+            "aiswitch://callback?code=a&state=b",
+            "aiswitch://callback/?code=a&state=b",
+        ] {
+            assert!(is_login_callback(url), "{url}");
+        }
+        for url in [
+            "aiswitch://v1/import?resource=provider",
+            "aiswitch://callback2?code=a",
+            "aiswitch://callback/other?code=a",
+            "ccswitch://callback?code=a",
+        ] {
+            assert!(!is_login_callback(url), "{url}");
+        }
     }
 
     #[tokio::test]
-    async fn idle_connections_do_not_block_the_callback() {
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-        let waiter = tokio::spawn(wait_for_callback(listener));
-        // 浏览器预先建好、一直不发请求的连接
-        let _idle = tokio::net::TcpStream::connect(address).await.unwrap();
-        let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
-        stream
-            .write_all(b"GET /callback?code=abc HTTP/1.1\r\n\r\n")
-            .await
-            .unwrap();
-        let (params, _) = tokio::time::timeout(Duration::from_secs(3), waiter)
-            .await
-            .expect("callback is not blocked")
-            .unwrap()
-            .unwrap();
+    #[serial_test::serial]
+    async fn callback_reaches_the_waiting_login_only_with_its_state() {
+        let mut waiting = begin_login("expected");
+        assert!(!deliver_callback("aiswitch://callback?code=evil"));
+        assert!(!deliver_callback(
+            "aiswitch://callback?code=evil&state=other"
+        ));
+        assert!(waiting.try_recv().is_err());
+        // 伪造的回调没有打断登录，真正的回调仍然能到
+        assert!(deliver_callback(
+            "aiswitch://callback?code=abc&state=expected"
+        ));
+        let params = waiting.await.unwrap();
         assert_eq!(param(&params, "code"), Some("abc"));
+        // 同一条回调只用一次；没有登录在等时也不理会
+        assert!(!deliver_callback(
+            "aiswitch://callback?code=abc&state=expected"
+        ));
+        assert!(!deliver_callback("aiswitch://callback?code=abc"));
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn a_new_login_or_cancel_ends_the_waiting_one() {
+        let first = begin_login("one");
+        let second = begin_login("two");
+        assert!(first.await.is_err());
+        end_login("one");
+        assert!(deliver_callback("aiswitch://callback?code=abc&state=two"));
+        assert!(second.await.is_ok());
+
+        let third = begin_login("three");
+        cancel_login();
+        assert!(third.await.is_err());
     }
 
     #[test]
@@ -1028,29 +980,5 @@ mod tests {
         let saved = load_auth(&config).unwrap();
         assert_eq!(saved.user.sub, "u2");
         assert_eq!(saved.refresh_token.as_deref(), Some("other-refresh"));
-    }
-
-    #[test]
-    fn mismatched_state_is_rejected_before_any_request() {
-        let config = AiStackConfig {
-            issuer: "https://api.example.com".into(),
-            client_id: "aic_123".into(),
-            recharge_url: String::new(),
-        };
-        let params = vec![
-            ("code".to_string(), "abc".to_string()),
-            ("state".to_string(), "other".to_string()),
-        ];
-        let runtime = tokio::runtime::Runtime::new().unwrap();
-        let error = runtime
-            .block_on(finish_login(
-                &config,
-                &params,
-                "expected",
-                "http://127.0.0.1:1/callback",
-                "v",
-            ))
-            .unwrap_err();
-        assert!(error.to_string().contains("state"));
     }
 }

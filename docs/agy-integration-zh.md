@@ -132,7 +132,7 @@ pnpm build:renderer
 
 ## 深链接导入
 
-统一入口是 `ccswitch://v1/import`，agy 使用独立的 `app=agy` / `apps=agy`：
+统一入口是 `aiswitch://v1/import`，agy 使用独立的 `app=agy` / `apps=agy`：
 
 - **供应商**：`resource=provider&app=agy`，支持 `name`、`apiKey`、`endpoint`、`model`、`config` 与 `apiFormat`（`gemini_native`、`openai_chat`；后者必须带地址）。不支持 Anthropic 协议。确认框关闭「导入后立即切换」时只保存数据库，不创建原生配置；开启时走正常供应商切换。带 Key 的供应商导入后经卡片「打开终端」使用。
 - **内联配置**：`config` 是 Base64 编码 JSON，可用上文 CCS 的 `{env, config:{model:{name}}}` 结构，或扁平 `GEMINI_API_KEY`、`GOOGLE_GEMINI_BASE_URL`（兼容 `GEMINI_BASE_URL`）、`GEMINI_MODEL`。模型优先级为 URL 的 `model` > `gateway.defaultModel` / 第一个模型 > `config.model.name` > `GEMINI_MODEL`。另收 `gateway` 里的模型表（`models`、`defaultModel`，`modelOptions` 里的显示名、上下文、输出上限、思考等级、图片输入，见 `agy_model_table`）；Gemini 4 四个型号没写的选项自动补，数据和预设是同一份。协议只看 `apiFormat`，其他环境变量与原生选项不导入；预览中的密钥打码。远程 `configUrl` 仍不支持。
@@ -143,7 +143,7 @@ pnpm build:renderer
 供应商示例（所有凭据都是占位值；链接参数需 URL 编码）：
 
 ```text
-ccswitch://v1/import?resource=provider&app=agy&name=Antigravity&endpoint=https%3A%2F%2Fgenerativelanguage.googleapis.com&apiKey=YOUR_KEY&model=YOUR_MODEL&apiFormat=gemini_native&enabled=false
+aiswitch://v1/import?resource=provider&app=agy&name=Antigravity&endpoint=https%3A%2F%2Fgenerativelanguage.googleapis.com&apiKey=YOUR_KEY&model=YOUR_MODEL&apiFormat=gemini_native&enabled=false
 ```
 
 深链接供应商沿用现有 API Key 导入规则，需要密钥和端点；不通过链接导入或接管 OAuth 登录。会话预览、Token 统计和会话恢复不是导入资源，没有新增对应 `resource` 类型。

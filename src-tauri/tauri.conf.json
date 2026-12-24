@@ -63,7 +63,7 @@
   "plugins": {
     "deep-link": {
       "desktop": {
-        "schemes": ["ccswitch"]
+        "schemes": ["aiswitch"]
       }
     },
     "updater": {

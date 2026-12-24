@@ -20,7 +20,7 @@
     <string>tr</string>
   </array>
 
-  <!-- 注册 ccswitch:// 自定义 URL 协议，用于深链接导入 -->
+  <!-- 注册 aiswitch:// 自定义 URL 协议，用于深链接导入 -->
   <key>CFBundleURLTypes</key>
   <array>
     <dict>
@@ -28,7 +28,7 @@
       <string>AI-Stack Deep Link</string>
       <key>CFBundleURLSchemes</key>
       <array>
-        <string>ccswitch</string>
+        <string>aiswitch</string>
       </array>
     </dict>
   </array>

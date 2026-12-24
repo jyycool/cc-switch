@@ -1,6 +1,6 @@
 //! MCP server import from deep link
 //!
-//! Handles batch import of MCP server configurations via ccswitch:// URLs.
+//! Handles batch import of MCP server configurations via aiswitch:// URLs.
 
 use super::utils::decode_base64_param;
 use super::DeepLinkImportRequest;
@@ -551,7 +551,7 @@ mod tests {
             let payload = serde_json::json!({ "mcpServers": { id: spec } }).to_string();
             let config_b64 = BASE64_URL_SAFE_NO_PAD.encode(payload);
             let request = crate::deeplink::parse_deeplink_url(&format!(
-                "ccswitch://v1/import?resource=mcp&apps=codex,claude,gemini&config={config_b64}"
+                "aiswitch://v1/import?resource=mcp&apps=codex,claude,gemini&config={config_b64}"
             ))
             .unwrap();
 
@@ -593,7 +593,7 @@ mod tests {
         .to_string();
         let safe_b64 = BASE64_URL_SAFE_NO_PAD.encode(safe_payload);
         let safe_req = crate::deeplink::parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=mcp&apps=codex&config={safe_b64}"
+            "aiswitch://v1/import?resource=mcp&apps=codex&config={safe_b64}"
         ))
         .unwrap();
         let safe_res = import_mcp_from_deeplink(&state, safe_req).unwrap();

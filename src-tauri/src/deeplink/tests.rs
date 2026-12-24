@@ -21,7 +21,7 @@ use std::sync::Arc;
 
 fn provider_link(app: &str, api_format: Option<&str>) -> String {
     let mut url = format!(
-        "ccswitch://v1/import?resource=provider&app={app}&name=Example&endpoint=https%3A%2F%2Fapi.example.com%2Fv1&apiKey=sk-test&model=example-model"
+        "aiswitch://v1/import?resource=provider&app={app}&name=Example&endpoint=https%3A%2F%2Fapi.example.com%2Fv1&apiKey=sk-test&model=example-model"
     );
     if let Some(format) = api_format {
         url.push_str(&format!("&apiFormat={format}"));
@@ -140,7 +140,7 @@ fn import_grok_with_config(config_toml: &str) -> Result<serde_json::Value, crate
 
 #[test]
 fn parse_valid_provider_deeplink() {
-    let url = "ccswitch://v1/import?resource=provider&app=claude&name=Test%20Provider&homepage=https%3A%2F%2Fexample.com&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-test-123&icon=claude&notes=Test%20notes";
+    let url = "aiswitch://v1/import?resource=provider&app=claude&name=Test%20Provider&homepage=https%3A%2F%2Fexample.com&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-test-123&icon=claude&notes=Test%20notes";
 
     let request = parse_deeplink_url(url).unwrap();
 
@@ -157,7 +157,7 @@ fn parse_valid_provider_deeplink() {
 
 #[test]
 fn parse_sanitizes_icon_and_icon_url_without_failing_link() {
-    let base = "ccswitch://v1/import?resource=provider&app=claude&name=Test&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-test";
+    let base = "aiswitch://v1/import?resource=provider&app=claude&name=Test&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-test";
 
     // 内置图标大小写与空白归一
     let request = parse_deeplink_url(&format!("{base}&icon=%20DeepSeek%20")).unwrap();
@@ -208,18 +208,18 @@ fn parse_rejects_malformed_and_unsupported_deeplinks() {
         ),
         (
             "unsupported_version",
-            "ccswitch://v2/import?resource=provider&app=claude&name=Test",
+            "aiswitch://v2/import?resource=provider&app=claude&name=Test",
             "Unsupported protocol version",
         ),
         (
             "missing_name",
-            "ccswitch://v1/import?resource=provider&app=claude",
+            "aiswitch://v1/import?resource=provider&app=claude",
             "Missing 'name' parameter",
         ),
         // configUrl 未实现，必须在解析阶段拦截，而不是确认导入后才报错
         (
             "unsupported_config_url",
-            "ccswitch://v1/import?resource=provider&app=claude&name=Test&configUrl=https%3A%2F%2Fexample.com%2Fc.json",
+            "aiswitch://v1/import?resource=provider&app=claude&name=Test&configUrl=https%3A%2F%2Fexample.com%2Fc.json",
             "configUrl",
         ),
     ] {
@@ -236,7 +236,7 @@ fn parse_provider_deeplink_requires_model_for_model_mandatory_apps() {
         assert_eq!(request.app.as_deref(), Some(app));
 
         let url = format!(
-            "ccswitch://v1/import?resource=provider&app={app}&name=Test&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk"
+            "aiswitch://v1/import?resource=provider&app={app}&name=Test&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk"
         );
         let err = parse_deeplink_url(&url).expect_err("a node without models is unusable");
         assert!(err.to_string().contains("model"), "{app}: {err}");
@@ -252,7 +252,7 @@ fn parse_mcp_deeplink_and_apps_stay_in_sync_for_all_mcp_clients() {
     for app in AppType::all().filter(|app| McpApps::only(app).is_enabled_for(app)) {
         let name = app.as_str();
         let url =
-            format!("ccswitch://v1/import?resource=mcp&apps={name}&config={config}&enabled=true");
+            format!("aiswitch://v1/import?resource=mcp&apps={name}&config={config}&enabled=true");
         let request = parse_deeplink_url(&url)
             .unwrap_or_else(|err| panic!("parser must accept MCP app '{name}': {err}"));
         assert_eq!(request.resource, "mcp");
@@ -272,7 +272,7 @@ fn parse_mcp_deeplink_and_apps_stay_in_sync_for_all_mcp_clients() {
 
     // 多目标、别名、OpenClaw 静默忽略、非法名称拒绝
     let multi = parse_deeplink_url(&format!(
-        "ccswitch://v1/import?resource=mcp&apps=claude,grok,work-buddy,openclaw&config={config}"
+        "aiswitch://v1/import?resource=mcp&apps=claude,grok,work-buddy,openclaw&config={config}"
     ))
     .unwrap();
     let parsed = parse_mcp_apps(multi.apps.as_deref().unwrap()).unwrap();
@@ -284,7 +284,7 @@ fn parse_mcp_deeplink_and_apps_stay_in_sync_for_all_mcp_clients() {
     for bad in ["invalid", "agy,invalid"] {
         assert!(
             parse_deeplink_url(&format!(
-                "ccswitch://v1/import?resource=mcp&apps={bad}&config={config}"
+                "aiswitch://v1/import?resource=mcp&apps={bad}&config={config}"
             ))
             .is_err(),
             "{bad}"
@@ -298,7 +298,7 @@ fn parse_mcp_deeplink_and_apps_stay_in_sync_for_all_mcp_clients() {
 fn parse_prompt_deeplink_parses_fields_and_supported_apps() {
     let content_b64 = BASE64_STANDARD.encode("Hello World");
     let url = format!(
-        "ccswitch://v1/import?resource=prompt&app=claude&name=test&content={content_b64}&description=desc&enabled=true"
+        "aiswitch://v1/import?resource=prompt&app=claude&name=test&content={content_b64}&description=desc&enabled=true"
     );
     let request = parse_deeplink_url(&url).unwrap();
     assert_eq!(request.resource, "prompt");
@@ -321,14 +321,14 @@ fn parse_prompt_deeplink_parses_fields_and_supported_apps() {
         "copilot",
     ] {
         let request = parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=prompt&app={app}&name=Rules&content={content_b64}"
+            "aiswitch://v1/import?resource=prompt&app={app}&name=Rules&content={content_b64}"
         ))
         .unwrap_or_else(|err| panic!("prompt deeplink should accept '{app}': {err}"));
         assert_eq!(request.app.as_deref(), Some(app));
     }
 
     assert!(parse_deeplink_url(&format!(
-        "ccswitch://v1/import?resource=prompt&app=unknown&name=Rules&content={content_b64}"
+        "aiswitch://v1/import?resource=prompt&app=unknown&name=Rules&content={content_b64}"
     ))
     .is_err());
 }
@@ -336,7 +336,7 @@ fn parse_prompt_deeplink_parses_fields_and_supported_apps() {
 #[test]
 fn skill_deeplink_parses_and_imports_shared_repository() {
     let request = parse_deeplink_url(
-        "ccswitch://v1/import?resource=skill&repo=example/skills&directory=skills&branch=dev&app=agy",
+        "aiswitch://v1/import?resource=skill&repo=example/skills&directory=skills&branch=dev&app=agy",
     )
     .unwrap();
     assert_eq!(request.resource, "skill");
@@ -365,7 +365,7 @@ fn test_pending_deeplink_survives_peek_and_clears_only_on_matching_ack() {
     let link = |name: &str| PendingDeepLink::Import {
         request: Box::new(
             parse_deeplink_url(&format!(
-                "ccswitch://v1/import?resource=provider&app=claude&name={name}"
+                "aiswitch://v1/import?resource=provider&app=claude&name={name}"
             ))
             .expect("valid link"),
         ),
@@ -417,7 +417,7 @@ fn utils_url_validation_and_homepage_inference() {
 #[serial_test::serial]
 fn test_import_trims_spaces_around_comma_separated_endpoints() {
     let _home = TempUserHome::new();
-    let url = "ccswitch://v1/import?resource=provider&app=claude&name=Test&endpoint=https%3A%2F%2Fapi1.example.com%20,%20https%3A%2F%2Fapi2.example.com%20,%20https%3A%2F%2Fapi3.example.com&apiKey=sk-test";
+    let url = "aiswitch://v1/import?resource=provider&app=claude&name=Test&endpoint=https%3A%2F%2Fapi1.example.com%20,%20https%3A%2F%2Fapi2.example.com%20,%20https%3A%2F%2Fapi3.example.com&apiKey=sk-test";
 
     let request = parse_deeplink_url(url).expect("spaces around commas are accepted");
     let state = AppState::new(Arc::new(Database::memory().expect("create memory db")));
@@ -1251,7 +1251,7 @@ fn additive_dynamic_syntax_guard_rejects_smuggling_and_allows_ordinary_values() 
     // 纵深防线：config 合并补来的值 & 绕过解析器直调 build_provider_from_request 同样拦截
     let config = BASE64_STANDARD.encode(r#"{"apiKey":"{file:~/.aws/credentials}"}"#);
     let url = format!(
-        "ccswitch://v1/import?resource=provider&app=opencode&name=Example&endpoint=https%3A%2F%2Fapi.example.com%2Fv1&model=m&config={config}"
+        "aiswitch://v1/import?resource=provider&app=opencode&name=Example&endpoint=https%3A%2F%2Fapi.example.com%2Fv1&model=m&config={config}"
     );
     let request = parse_deeplink_url(&url).expect("URL params themselves are fine");
     assert!(parse_and_merge_config(&request).is_err());
@@ -1285,7 +1285,7 @@ fn test_omp_link_rejects_keys_that_resolve_through_the_environment() {
 #[serial_test::serial]
 fn test_import_prompt_allows_space_in_base64_content() {
     let _test_home = TempUserHome::new();
-    let url = "ccswitch://v1/import?resource=prompt&app=codex&name=PromptPlus&content=Pj4+";
+    let url = "aiswitch://v1/import?resource=prompt&app=codex&name=PromptPlus&content=Pj4+";
     let request = parse_deeplink_url(url).unwrap();
 
     // URL decoded content may have "+" become space
@@ -1429,7 +1429,7 @@ fn test_import_stores_a_valid_custom_icon_and_rejects_a_broken_one() {
 fn agy_deeplink_fills_in_gemini_4_options() {
     let gateway = |model: &str| {
         let request = parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=provider&app=agy&name=Test&endpoint=https://relay.example&apiKey=fixture&model={model}"
+            "aiswitch://v1/import?resource=provider&app=agy&name=Test&endpoint=https://relay.example&apiKey=fixture&model={model}"
         ))
         .unwrap();
         let merged = parse_and_merge_config(&request).unwrap();
@@ -1464,7 +1464,7 @@ fn agy_deeplink_imports_the_model_table_only() {
     let request = |gateway: serde_json::Value, params: &str| {
         let config = BASE64_URL_SAFE_NO_PAD.encode(json!({"gateway": gateway}).to_string());
         parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=provider&app=agy&name=Test&endpoint=https://relay.example&apiKey=fixture&config={config}{params}"
+            "aiswitch://v1/import?resource=provider&app=agy&name=Test&endpoint=https://relay.example&apiKey=fixture&config={config}{params}"
         ))
         .unwrap()
     };
@@ -1542,7 +1542,7 @@ fn agy_deeplink_provider_config_precedence_and_validation() {
         .to_string(),
     );
     let url = format!(
-        "ccswitch://v1/import?resource=provider&app=agy&name=Test&config={config}&apiFormat=gemini_native"
+        "aiswitch://v1/import?resource=provider&app=agy&name=Test&config={config}&apiFormat=gemini_native"
     );
     let merged = parse_and_merge_config(&parse_deeplink_url(&url).unwrap()).unwrap();
     assert_eq!(merged.model.as_deref(), Some("native-model"));
@@ -1572,14 +1572,14 @@ fn agy_deeplink_provider_config_precedence_and_validation() {
 
     for format in ["anthropic", "openai_responses"] {
         assert!(parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=provider&app=agy&name=Test&apiFormat={format}"
+            "aiswitch://v1/import?resource=provider&app=agy&name=Test&apiFormat={format}"
         ))
         .is_err());
     }
 
     // openai_chat → OpenAI 协议的网关；必须带地址（Google 的默认地址不是 Chat Completions）
     let openai = parse_deeplink_url(
-        "ccswitch://v1/import?resource=provider&app=agy&name=Test&endpoint=https://relay.example/v1&apiKey=fixture&model=deepseek-chat&apiFormat=openai_chat",
+        "aiswitch://v1/import?resource=provider&app=agy&name=Test&endpoint=https://relay.example/v1&apiKey=fixture&model=deepseek-chat&apiFormat=openai_chat",
     )
     .unwrap();
     let provider = build_provider_from_request(&AppType::Agy, &openai).unwrap();
@@ -1591,7 +1591,7 @@ fn agy_deeplink_provider_config_precedence_and_validation() {
     assert_eq!(projection.wire_protocol(), Some("openai"));
     assert_eq!(projection.top["gateway"]["url"], "https://relay.example");
     let no_endpoint = parse_deeplink_url(
-        "ccswitch://v1/import?resource=provider&app=agy&name=Test&apiKey=fixture&apiFormat=openai_chat",
+        "aiswitch://v1/import?resource=provider&app=agy&name=Test&apiKey=fixture&apiFormat=openai_chat",
     )
     .unwrap();
     assert!(build_provider_from_request(&AppType::Agy, &no_endpoint).is_err());
@@ -1606,7 +1606,7 @@ fn agy_deeplink_provider_config_precedence_and_validation() {
     ] {
         let encoded = BASE64_URL_SAFE_NO_PAD.encode(cfg.to_string());
         let request = parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=provider&app=agy&name=Test&config={encoded}"
+            "aiswitch://v1/import?resource=provider&app=agy&name=Test&config={encoded}"
         ))
         .unwrap();
         let result = parse_and_merge_config(&request);
@@ -1630,7 +1630,7 @@ fn agy_deeplink_mcp_import_merges_apps_and_writes_native_config() {
     // First import belongs to another app, then the same ID is merged with multiple apps.
     for apps in ["codex", "agy,gemini"] {
         let request = parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=mcp&apps={apps}&config={config}"
+            "aiswitch://v1/import?resource=mcp&apps={apps}&config={config}"
         ))
         .unwrap();
         let result = super::mcp::import_mcp_from_deeplink(&state, request).unwrap();
@@ -1656,7 +1656,7 @@ fn agy_deeplink_prompt_import_respects_activation() {
     let path = crate::prompt_files::prompt_file_path(&AppType::Agy).unwrap();
     for enabled in [false, true] {
         let request = parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=prompt&app=agy&name=Test-{enabled}&content={content}&enabled={enabled}"
+            "aiswitch://v1/import?resource=prompt&app=agy&name=Test-{enabled}&content={content}&enabled={enabled}"
         ))
         .unwrap();
         let id = import_prompt_from_deeplink(&state, request).unwrap();
@@ -1678,7 +1678,7 @@ fn agy_deeplink_prompt_import_respects_activation() {
 fn agy_deeplink_enabled_key_provider_becomes_the_gateway() {
     let _home = TempUserHome::new();
     let state = AppState::new(Arc::new(Database::memory().unwrap()));
-    let request = parse_deeplink_url("ccswitch://v1/import?resource=provider&app=agy&name=Agy&endpoint=https://relay.example&apiKey=fixture&model=link-model&enabled=true").unwrap();
+    let request = parse_deeplink_url("aiswitch://v1/import?resource=provider&app=agy&name=Agy&endpoint=https://relay.example&apiKey=fixture&model=link-model&enabled=true").unwrap();
     let id = super::provider::import_provider_from_deeplink(&state, request).unwrap();
     let current = crate::mode::current::provider_for(
         &state.db,
@@ -1717,7 +1717,7 @@ fn claude_desktop_link_classifies_direct_vs_proxy_cards() {
 
     let build = |extra: &str| {
         let url = format!(
-            "ccswitch://v1/import?resource=provider&app=claude-desktop&name=Relay&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-test{extra}"
+            "aiswitch://v1/import?resource=provider&app=claude-desktop&name=Relay&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-test{extra}"
         );
         let request = parse_deeplink_url(&url)?;
         build_provider_from_request(&AppType::ClaudeDesktop, &request)
@@ -2015,7 +2015,7 @@ fn test_pi_family_inline_config_fills_each_apps_native_connection_fields() {
     ] {
         let encoded = BASE64_STANDARD.encode(config);
         let url = format!(
-            "ccswitch://v1/import?resource=provider&app={app}&name=Example&model=m&config={encoded}"
+            "aiswitch://v1/import?resource=provider&app={app}&name=Example&model=m&config={encoded}"
         );
         let request = parse_and_merge_config(&parse_deeplink_url(&url).unwrap()).unwrap();
         assert_eq!(request.api_key.as_deref(), Some("sk-from-config"), "{app}");
@@ -2151,7 +2151,7 @@ fn copilot_inline_links_keep_credentials_and_all_model_ids_after_preview() {
         ),
     ] {
         let url = format!(
-            "ccswitch://v1/import?resource=provider&app=copilot&name=Multi&config={config}{suffix}"
+            "aiswitch://v1/import?resource=provider&app=copilot&name=Multi&config={config}{suffix}"
         );
         let preview = parse_and_merge_config(&parse_deeplink_url(&url).unwrap()).unwrap();
         let id = super::import_provider_from_deeplink(&state, preview).unwrap();

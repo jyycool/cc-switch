@@ -1,6 +1,6 @@
 //! Deep link import functionality for CC Switch
 //!
-//! This module implements the ccswitch:// protocol for importing configurations
+//! This module implements the aiswitch:// protocol for importing configurations
 //! via deep links. Supports importing:
 //! - Provider configurations (Claude/Codex/Gemini)
 //! - MCP server configurations
@@ -25,6 +25,9 @@ use crate::sync_utils::MutexExt;
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
+
+/// 深链接协议名；`tauri.conf.json` 和 `Info.plist` 里登记的要和它一致
+pub const SCHEME: &str = "aiswitch";
 
 // Re-export public API
 pub use icon_fetch::fetch_deeplink_icon;
@@ -84,7 +87,7 @@ pub fn ack_pending_deeplink(id: u64) {
 
 /// Deep link import request model
 ///
-/// Represents a parsed ccswitch:// URL ready for processing.
+/// Represents a parsed aiswitch:// URL ready for processing.
 /// This struct contains all possible fields for all resource types.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

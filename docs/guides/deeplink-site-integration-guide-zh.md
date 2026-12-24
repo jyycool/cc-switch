@@ -10,7 +10,7 @@
 
 你运营一个 API 服务（中转站、聚合平台、自建网关都算），想让用户在你的控制台点一下按钮，就把你的地址、Key、模型，以及余额查询，一起加进 CC Switch，不用再手动填表。
 
-这件事靠 `ccswitch://` 深链接完成。用户的系统装了 CC Switch 之后，浏览器点到 `ccswitch://...` 链接会唤起 CC Switch，弹出导入确认框，用户核对后点「导入」。
+这件事靠 `aiswitch://` 深链接完成。用户的系统装了 CC Switch 之后，浏览器点到 `aiswitch://...` 链接会唤起 CC Switch，弹出导入确认框，用户核对后点「导入」。
 
 用户手册里的 [深度链接协议](../user-manual/zh/5-faq/5.3-deeplink.md) 是参数速查表；这篇讲站长真正要做的决定：链接怎么生成、哪些东西能带、哪些会被拒绝、怎么让用户导入后直接看到余额。
 
@@ -20,7 +20,7 @@
 
 大多数站长只要做三件事，按顺序读下面几节就够了：
 
-1. 读「先看结论」，再读「供应商链接」里的「最小的一条」「支持哪些应用」「常用参数」，定下给哪些应用生成链接、地址和格式怎么写。可以先在 [在线生成器](https://ccswitch.io/deplink.html) 里填表单生成一条，在自己电脑上点一下，看看确认框长什么样。
+1. 读「先看结论」，再读「供应商链接」里的「最小的一条」「支持哪些应用」「常用参数」，定下给哪些应用生成链接、地址和格式怎么写。可以先在 [在线生成器](../../deplink.html) 里填表单生成一条，在自己电脑上点一下，看看确认框长什么样。
 2. 想让用户导入后看到余额，读「用量查询脚本」。NewAPI / OneAPI、Sub2API 系的站有现成脚本，照抄即可。
 3. 读「生成链接的代码」和「把链接放到按钮上」：后端按用户生成链接，前端放按钮。
 
@@ -38,7 +38,7 @@
 ## 链接的结构
 
 ```
-ccswitch://v1/import?resource=<类型>&<参数>...
+aiswitch://v1/import?resource=<类型>&<参数>...
 ```
 
 - `v1` 是协议版本，`/import` 是固定路径，写错都会被拒绝。
@@ -70,7 +70,7 @@ ccswitch://v1/import?resource=<类型>&<参数>...
 
 几个站长容易踩到的细节：
 
-- 链接只能由用户点击触发。页面加载时自动跳转 `ccswitch://` 会被大多数浏览器拦下。
+- 链接只能由用户点击触发。页面加载时自动跳转 `aiswitch://` 会被大多数浏览器拦下。
 - CC Switch 一次只处理一条链接；用户还没处理完上一条时又点了新的，只保留最新那条。不要设计成「一个按钮连续触发多条链接」，供应商、MCP、提示词各给一个按钮，让用户依次点。
 - 同一条供应商链接点两次会导入两份。供应商 ID 由名称加时间戳生成，不做去重。
 - 网页无法可靠地判断用户是否装了 CC Switch。按钮旁边写一句提示并附上下载地址，写法见「把链接放到按钮上」。
@@ -80,7 +80,7 @@ ccswitch://v1/import?resource=<类型>&<参数>...
 ### 最小的一条
 
 ```
-ccswitch://v1/import?resource=provider&app=claude&name=Example%20AI&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-xxxx
+aiswitch://v1/import?resource=provider&app=claude&name=Example%20AI&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-xxxx
 ```
 
 必填的只有 `app`、`name`，以及地址和 Key（可以写在 URL 参数里，也可以写在附带的 `config` 里）。Pi、MiniMax Code、Kimi Code、DeepSeek Harness、Oh My Pi、GitHub Copilot CLI、WorkBuddy、ZCode 另外必须写 `model`；GitHub Copilot CLI 的 Key 也可以用 `config` 里的 `bearerToken` 代替。
@@ -515,7 +515,7 @@ function claudeImportLink(user) {
     usageScript: b64(usageScript),
     usageEnabled: "true",
   });
-  return `ccswitch://v1/import?${params}`;
+  return `aiswitch://v1/import?${params}`;
 }
 ```
 
@@ -561,7 +561,7 @@ def codex_import_link(api_key: str) -> str:
         "configFormat": "toml",
         "config": b64(codex_toml),
     }
-    return "ccswitch://v1/import?" + urlencode(params)
+    return "aiswitch://v1/import?" + urlencode(params)
 ```
 
 `urlencode` 默认把空格转成 `+`、把 `+` 转成 `%2B`，和 CC Switch 的解析规则一致。

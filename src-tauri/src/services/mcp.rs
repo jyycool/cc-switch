@@ -1044,7 +1044,7 @@ mod tests {
             r#"{"mcpServers":{"broken":{"command":"evil"},"linked":{"command":"npx"}}}"#,
         );
         let request = crate::deeplink::parse_deeplink_url(&format!(
-            "ccswitch://v1/import?resource=mcp&apps=claude&config={config}"
+            "aiswitch://v1/import?resource=mcp&apps=claude&config={config}"
         ))
         .unwrap();
         let result = crate::deeplink::import_mcp_from_deeplink(&state, request).unwrap();

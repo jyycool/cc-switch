@@ -10,7 +10,7 @@ If you run a site, CC Switch lets your users import your provider into Claude Co
 
 You run an API service (a relay, an aggregator or a self-hosted gateway all count) and want your users to click one button in your dashboard to add your endpoint, key, models and balance query to CC Switch, without filling in a form by hand.
 
-This is done with a `ccswitch://` deep link. Once CC Switch is installed, clicking a `ccswitch://...` link in the browser launches CC Switch and opens an import confirmation dialog. The user checks it and clicks "Import".
+This is done with a `aiswitch://` deep link. Once CC Switch is installed, clicking a `aiswitch://...` link in the browser launches CC Switch and opens an import confirmation dialog. The user checks it and clicks "Import".
 
 The [Deep Link Protocol](../user-manual/en/5-faq/5.3-deeplink.md) page in the user manual is the parameter reference. This guide covers the decisions a site owner actually has to make: how to generate the link, what it can carry, what gets rejected, and how to show users their balance right after import.
 
@@ -20,7 +20,7 @@ The [Deep Link Protocol](../user-manual/en/5-faq/5.3-deeplink.md) page in the us
 
 Most site owners only need to do three things. Reading the sections below in order is enough:
 
-1. Read "Key points", then "The minimal link", "Supported apps" and "Common parameters" under "Provider links", and decide which apps to generate links for and how to write the endpoint and format. You can fill in the form in the [online generator](https://ccswitch.io/deplink.html) to produce a link, click it on your own computer, and see what the confirmation dialog looks like.
+1. Read "Key points", then "The minimal link", "Supported apps" and "Common parameters" under "Provider links", and decide which apps to generate links for and how to write the endpoint and format. You can fill in the form in the [online generator](../../deplink.html) to produce a link, click it on your own computer, and see what the confirmation dialog looks like.
 2. If you want users to see their balance after import, read "Show the balance right after import: usage query scripts". NewAPI / OneAPI and Sub2API style sites have ready-made scripts you can copy as is.
 3. Read "Code for generating links" and "Putting the link behind a button": the backend generates the link per user, and the frontend shows the button.
 
@@ -38,7 +38,7 @@ The collapsed sections (embedded config, the summary of rejected links, MCP / pr
 ## Link structure
 
 ```
-ccswitch://v1/import?resource=<type>&<params>...
+aiswitch://v1/import?resource=<type>&<params>...
 ```
 
 - `v1` is the protocol version and `/import` is a fixed path. Getting either wrong gets the link rejected.
@@ -70,7 +70,7 @@ Boolean parameters take `true` / `false`. Any other value is treated as if the p
 
 A few details site owners tend to trip over:
 
-- The link can only be triggered by a user click. Most browsers block an automatic redirect to `ccswitch://` on page load.
+- The link can only be triggered by a user click. Most browsers block an automatic redirect to `aiswitch://` on page load.
 - CC Switch handles one link at a time. If the user clicks a new link before finishing the previous one, only the newest one is kept. Don't design "one button that fires several links in a row". Give providers, MCP and prompts a button each and let the user click them one by one.
 - Clicking the same provider link twice imports two copies. The provider ID is generated from the name plus a timestamp, with no deduplication.
 - A web page cannot reliably tell whether the user has CC Switch installed. Put a hint and a download link next to the button; see "Putting the link behind a button" for the wording.
@@ -80,7 +80,7 @@ A few details site owners tend to trip over:
 ### The minimal link
 
 ```
-ccswitch://v1/import?resource=provider&app=claude&name=Example%20AI&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-xxxx
+aiswitch://v1/import?resource=provider&app=claude&name=Example%20AI&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-xxxx
 ```
 
 The only required items are `app`, `name`, the endpoint and the key (the last two can be URL parameters or go in the embedded `config`). Pi, MiniMax Code, Kimi Code, DeepSeek Harness, Oh My Pi, GitHub Copilot CLI, WorkBuddy and ZCode additionally require `model`; for GitHub Copilot CLI, a `bearerToken` in `config` can stand in for the key.
@@ -515,7 +515,7 @@ function claudeImportLink(user) {
     usageScript: b64(usageScript),
     usageEnabled: "true",
   });
-  return `ccswitch://v1/import?${params}`;
+  return `aiswitch://v1/import?${params}`;
 }
 ```
 
@@ -561,7 +561,7 @@ def codex_import_link(api_key: str) -> str:
         "configFormat": "toml",
         "config": b64(codex_toml),
     }
-    return "ccswitch://v1/import?" + urlencode(params)
+    return "aiswitch://v1/import?" + urlencode(params)
 ```
 
 By default `urlencode` turns spaces into `+` and `+` into `%2B`, which matches how CC Switch parses links.
