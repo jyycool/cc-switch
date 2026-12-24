@@ -10,9 +10,9 @@ import {
   SettingsRow,
 } from "@/components/settings/SettingsLayout";
 
-const EMPTY: AiStackConfig = { issuer: "", clientId: "", rechargeUrl: "" };
+const EMPTY: AiStackConfig = { clientId: "", rechargeUrl: "" };
 
-/** 设置 › 通用：AI-Stack 登录用的服务地址、client_id 和充值页。 */
+/** 设置 › 通用：AI-Stack 登录用的 client_id 和充值页。平台地址内置在程序里，这里不提供。 */
 export function AiStackSettings() {
   const { t } = useTranslation();
   const { data } = useAiStackConfig();
@@ -25,8 +25,7 @@ export function AiStackSettings() {
 
   const dirty =
     !!data &&
-    (draft.issuer !== data.issuer ||
-      draft.clientId !== data.clientId ||
+    (draft.clientId !== data.clientId ||
       draft.rechargeUrl !== data.rechargeUrl);
   const update = (patch: Partial<AiStackConfig>) =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -45,7 +44,6 @@ export function AiStackSettings() {
           disabled={!dirty || save.isPending}
           onClick={() =>
             save.mutate({
-              issuer: draft.issuer.trim(),
               clientId: draft.clientId.trim(),
               rechargeUrl: draft.rechargeUrl.trim(),
             })
@@ -57,22 +55,8 @@ export function AiStackSettings() {
     >
       <SettingsCard>
         <SettingsRow
-          label={t("aistack.settings.issuer")}
-          description={t("aistack.settings.description")}
-          htmlFor="aistack-issuer"
-          control={
-            <Input
-              id="aistack-issuer"
-              className="h-8 w-[260px]"
-              value={draft.issuer}
-              spellCheck={false}
-              placeholder="https://"
-              onChange={(event) => update({ issuer: event.target.value })}
-            />
-          }
-        />
-        <SettingsRow
           label={t("aistack.settings.clientId")}
+          description={t("aistack.settings.description")}
           htmlFor="aistack-client-id"
           control={
             <Input

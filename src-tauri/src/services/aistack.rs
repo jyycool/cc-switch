@@ -5,8 +5,8 @@
 //! - 登录成功后用 access_token 取「该用户 × 本应用」的专用 API Key（`api_key` scope），
 //!   「一键配置 AI-Stack」用它在各应用里加一张卡；余额用这把 Key 查询。
 //! - 令牌和 Key 只写进 `~/.cc-switch/aistack_auth.json`（Unix 下 0600），不进数据库、不写日志。
-//! - issuer、client_id、充值页地址放在 `~/.cc-switch/aistack.json`，设置页可改；
-//!   出厂是占位值，联调前要换成平台分配的值。
+//! - 平台地址（issuer）只认代码里的 `ISSUER`，不能在软件里改，配置文件里写了也不生效。
+//! - client_id、充值页地址放在 `~/.cc-switch/aistack.json`，设置页可改；client_id 没填时用 `CLIENT_ID`。
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -24,8 +24,12 @@ use crate::config::{get_app_config_dir, write_json_file, write_json_file_private
 use crate::error::AppError;
 use crate::sync_utils::MutexExt;
 
-/// 出厂占位：没配置前登录会停在 AI-Stack 的「授权请求无效」页或连不上，界面会提示去设置里填写。
-pub const PLACEHOLDER_ISSUER: &str = "https://api.example.com";
+/// AI-Stack 平台地址：登录、余额和模型调用都用它。https 开头，末尾不带 `/v1`。
+/// 发版前换成正式地址；还是占位值时不能登录。
+const ISSUER: &str = PLACEHOLDER_ISSUER;
+/// 平台分配的 client_id（公开客户端，不是密钥）；设置页没填时用它
+const CLIENT_ID: &str = "";
+const PLACEHOLDER_ISSUER: &str = "https://api.example.com";
 const SCOPES: &str = "openid profile email tenant api_key";
 /// 授权码 5 分钟有效，用户在浏览器里登录（含两步验证）给足时间
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
@@ -38,6 +42,8 @@ const REFRESH_MARGIN_SECS: i64 = 60;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct AiStackConfig {
+    /// 不读也不写配置文件、不经过前端，始终是内置的 `ISSUER`
+    #[serde(skip, default = "builtin_issuer")]
     pub issuer: String,
     pub client_id: String,
     /// 「充值」按钮打开的页面；留空时打开 issuer
@@ -45,11 +51,15 @@ pub struct AiStackConfig {
     pub recharge_url: String,
 }
 
+fn builtin_issuer() -> String {
+    ISSUER.to_string()
+}
+
 impl Default for AiStackConfig {
     fn default() -> Self {
         Self {
-            issuer: PLACEHOLDER_ISSUER.to_string(),
-            client_id: String::new(),
+            issuer: builtin_issuer(),
+            client_id: CLIENT_ID.to_string(),
             recharge_url: String::new(),
         }
     }
@@ -62,6 +72,11 @@ impl AiStackConfig {
 
     fn validate(&self) -> Result<(), AppError> {
         let issuer = self.issuer();
+        if issuer == PLACEHOLDER_ISSUER {
+            return Err(AppError::InvalidInput(
+                "这个安装包没有内置 AI-Stack 平台地址，请联系管理员获取正式安装包".into(),
+            ));
+        }
         let parsed = url::Url::parse(issuer)
             .map_err(|_| AppError::InvalidInput("AI-Stack 服务地址不是有效的网址".into()))?;
         let loopback = matches!(parsed.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
@@ -108,7 +123,7 @@ pub struct AiStackUser {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct StoredAuth {
-    /// 令牌属于哪套环境：设置里换了 issuer / client_id 后旧令牌作废
+    /// 令牌属于哪套环境：换了 issuer / client_id 后旧令牌作废
     issuer: String,
     client_id: String,
     access_token: String,
@@ -150,16 +165,23 @@ static REFRESH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static LOGIN_CANCEL: Mutex<Option<oneshot::Sender<()>>> = Mutex::new(None);
 
 pub fn load_config() -> AiStackConfig {
-    std::fs::read(config_path())
+    let mut config: AiStackConfig = std::fs::read(config_path())
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if config.client_id.trim().is_empty() {
+        config.client_id = CLIENT_ID.to_string();
+    }
+    config
 }
 
 pub fn save_config(config: &AiStackConfig) -> Result<(), AppError> {
     let mut config = config.clone();
-    config.issuer = config.issuer().to_string();
     config.client_id = config.client_id.trim().to_string();
+    if config.client_id == CLIENT_ID {
+        // 沿用内置值就不写进文件，以后安装包换了内置值也跟着换
+        config.client_id.clear();
+    }
     config.recharge_url = config.recharge_url.trim().to_string();
     write_json_file(&config_path(), &config)
 }
@@ -824,19 +846,39 @@ mod tests {
     #[test]
     fn config_requires_https_issuer_and_client_id() {
         let mut config = AiStackConfig {
-            issuer: "https://api.example.com/".into(),
+            issuer: "https://ai-stack.example/".into(),
             client_id: "aic_123".into(),
             recharge_url: String::new(),
         };
         assert!(config.validate().is_ok());
-        assert_eq!(config.issuer(), "https://api.example.com");
-        assert_eq!(config.recharge_page(), "https://api.example.com");
+        assert_eq!(config.issuer(), "https://ai-stack.example");
+        assert_eq!(config.recharge_page(), "https://ai-stack.example");
         config.issuer = "http://api.example.com".into();
         assert!(config.validate().is_err());
         config.issuer = "http://127.0.0.1:8080".into();
         assert!(config.validate().is_ok());
         config.client_id = " ".into();
         assert!(config.validate().is_err());
+        config.issuer = PLACEHOLDER_ISSUER.into();
+        assert!(config.validate().is_err());
+    }
+
+    #[test]
+    #[serial_test::serial]
+    fn issuer_in_the_config_file_is_ignored() {
+        let _home = crate::test_support::TestHome::new();
+        write_json_file(
+            &config_path(),
+            &serde_json::json!({"issuer": "https://other.example", "clientId": "aic_123"}),
+        )
+        .unwrap();
+        let config = load_config();
+        assert_eq!(config.issuer, ISSUER);
+        assert_eq!(config.client_id, "aic_123");
+
+        save_config(&config).unwrap();
+        let saved = std::fs::read_to_string(config_path()).unwrap();
+        assert!(!saved.contains("issuer"));
     }
 
     #[tokio::test]
