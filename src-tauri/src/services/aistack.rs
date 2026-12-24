@@ -29,6 +29,8 @@ pub const PLACEHOLDER_ISSUER: &str = "https://api.example.com";
 const SCOPES: &str = "openid profile email tenant api_key";
 /// 授权码 5 分钟有效，用户在浏览器里登录（含两步验证）给足时间
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+/// 回调连接建立后这么久还没发来请求行就关掉
+const CALLBACK_READ_TIMEOUT: Duration = Duration::from_secs(10);
 const HTTP_TIMEOUT: Duration = Duration::from_secs(20);
 /// access_token 到期前这么久就先刷新，免得请求途中过期
 const REFRESH_MARGIN_SECS: i64 = 60;
@@ -141,8 +143,10 @@ fn auth_path() -> std::path::PathBuf {
     get_app_config_dir().join("aistack_auth.json")
 }
 
-/// 令牌文件的读改写串行：刷新令牌会轮换，并发刷新会让平台作废整个授权
+/// 令牌文件的读改写串行
 static AUTH_LOCK: Mutex<()> = Mutex::new(());
+/// 同一时间只刷新一次：刷新令牌会轮换，拿同一个旧令牌刷两次会让平台作废整个授权
+static REFRESH_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 static LOGIN_CANCEL: Mutex<Option<oneshot::Sender<()>>> = Mutex::new(None);
 
 pub fn load_config() -> AiStackConfig {
@@ -271,10 +275,32 @@ async fn fetch_userinfo(
             response.status()
         )));
     }
-    response
+    let body: Value = response
         .json()
         .await
-        .map_err(|e| AppError::Message(format!("AI-Stack 用户信息格式不对: {e}")))
+        .map_err(|e| AppError::Message(format!("AI-Stack 用户信息格式不对: {e}")))?;
+    user_from_claims(&body)
+        .ok_or_else(|| AppError::Message("AI-Stack 用户信息格式不对: 缺少 sub".into()))
+}
+
+/// userinfo 的字段按 OIDC 标准是下划线写法（`preferred_username`），也认驼峰写法。
+/// 本地文件和前端用驼峰，所以不直接反序列化成 `AiStackUser`。
+fn user_from_claims(claims: &Value) -> Option<AiStackUser> {
+    let text = |keys: &[&str]| {
+        keys.iter()
+            .filter_map(|key| claims.get(*key).and_then(Value::as_str))
+            .map(str::trim)
+            .find(|value| !value.is_empty())
+            .map(str::to_string)
+    };
+    Some(AiStackUser {
+        sub: text(&["sub"])?,
+        name: text(&["name"]),
+        preferred_username: text(&["preferred_username", "preferredUsername"]),
+        email: text(&["email"]),
+        tenant_name: text(&["tenant_name", "tenantName"]),
+        role: text(&["role"]),
+    })
 }
 
 /// 取「该用户 × 本应用」的专用 API Key（文档 8.1），没有时平台会自动创建
@@ -330,52 +356,63 @@ fn html_escape(text: &str) -> String {
         .replace('"', "&quot;")
 }
 
-/// 等一次打到 `/callback` 的请求，返回它的查询参数。别的路径（如浏览器自己请求的
-/// `/favicon.ico`）回 404 后继续等。
-async fn wait_for_callback(
-    listener: TcpListener,
-) -> Result<(Vec<(String, String)>, tokio::net::TcpStream), AppError> {
+type Callback = (Vec<(String, String)>, tokio::net::TcpStream);
+
+/// 等一次打到 `/callback` 的请求，返回它的查询参数。每个连接单独读：浏览器会预先建一些
+/// 不发请求的连接，不能让它们挡住真正的回调。
+async fn wait_for_callback(listener: TcpListener) -> Result<Callback, AppError> {
+    // 返回时 JoinSet 一起丢弃，还没读完的连接随之关闭
+    let mut connections = tokio::task::JoinSet::new();
     loop {
-        let (mut stream, _) = listener
-            .accept()
-            .await
-            .map_err(|e| AppError::Message(format!("等待登录回调失败: {e}")))?;
-        let mut buf = vec![0u8; 8192];
-        let mut len = 0;
-        // 只需要请求行
-        while len < buf.len() {
-            let n = match stream.read(&mut buf[len..]).await {
-                Ok(0) | Err(_) => break,
-                Ok(n) => n,
-            };
-            len += n;
-            if buf[..len].windows(2).any(|w| w == b"\r\n") {
-                break;
+        tokio::select! {
+            accepted = listener.accept() => {
+                let (stream, _) = accepted
+                    .map_err(|e| AppError::Message(format!("等待登录回调失败: {e}")))?;
+                connections.spawn(async move {
+                    tokio::time::timeout(CALLBACK_READ_TIMEOUT, read_callback(stream))
+                        .await
+                        .ok()
+                        .flatten()
+                });
+            }
+            Some(finished) = connections.join_next() => {
+                if let Ok(Some(callback)) = finished {
+                    return Ok(callback);
+                }
             }
         }
-        let head = String::from_utf8_lossy(&buf[..len]);
-        let target = head
-            .lines()
-            .next()
-            .and_then(|line| line.split_whitespace().nth(1))
-            .unwrap_or("");
-        let Ok(url) = url::Url::parse(&format!("http://127.0.0.1{target}")) else {
-            continue;
-        };
-        if url.path() != "/callback" {
-            let _ = stream
-                .write_all(
-                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-                )
-                .await;
-            continue;
-        }
-        let params = url
-            .query_pairs()
-            .map(|(k, v)| (k.into_owned(), v.into_owned()))
-            .collect();
-        return Ok((params, stream));
     }
+}
+
+/// 读一个连接的请求行；不是 `/callback`（如浏览器自己请求的 `/favicon.ico`）就回 404。
+async fn read_callback(mut stream: tokio::net::TcpStream) -> Option<Callback> {
+    let mut buf = vec![0u8; 8192];
+    let mut len = 0;
+    // 只需要请求行
+    while len < buf.len() {
+        let n = match stream.read(&mut buf[len..]).await {
+            Ok(0) | Err(_) => break,
+            Ok(n) => n,
+        };
+        len += n;
+        if buf[..len].windows(2).any(|w| w == b"\r\n") {
+            break;
+        }
+    }
+    let head = String::from_utf8_lossy(&buf[..len]);
+    let target = head.lines().next()?.split_whitespace().nth(1)?;
+    let url = url::Url::parse(&format!("http://127.0.0.1{target}")).ok()?;
+    if url.path() != "/callback" {
+        let _ = stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            .await;
+        return None;
+    }
+    let params = url
+        .query_pairs()
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect();
+    Some((params, stream))
 }
 
 fn param<'a>(params: &'a [(String, String)], key: &str) -> Option<&'a str> {
@@ -505,17 +542,28 @@ pub fn cancel_login() {
     }
 }
 
+fn not_logged_in() -> AppError {
+    AppError::Message("还没有登录 AI-Stack".into())
+}
+
 /// 有效的 access_token；快过期就用 refresh_token 换新的（新 refresh_token 立即保存）
 async fn valid_access_token(config: &AiStackConfig) -> Result<String, AppError> {
-    let auth = load_auth(config).ok_or_else(|| AppError::Message("还没有登录 AI-Stack".into()))?;
-    if auth.access_expires_at - REFRESH_MARGIN_SECS > now_secs() {
+    let fresh = |auth: &StoredAuth| auth.access_expires_at - REFRESH_MARGIN_SECS > now_secs();
+    let auth = load_auth(config).ok_or_else(not_logged_in)?;
+    if fresh(&auth) {
+        return Ok(auth.access_token);
+    }
+
+    let _refreshing = REFRESH_LOCK.lock().await;
+    // 等锁期间别的请求可能已经刷新过，重读一次
+    let auth = load_auth(config).ok_or_else(not_logged_in)?;
+    if fresh(&auth) {
         return Ok(auth.access_token);
     }
     let refresh = auth
         .refresh_token
-        .clone()
         .ok_or_else(|| AppError::Message("AI-Stack 登录已过期，请重新登录".into()))?;
-    let tokens = match post_token(
+    let result = post_token(
         config,
         &[
             ("grant_type", "refresh_token"),
@@ -523,8 +571,14 @@ async fn valid_access_token(config: &AiStackConfig) -> Result<String, AppError> 
             ("refresh_token", &refresh),
         ],
     )
-    .await
-    {
+    .await;
+
+    // 请求期间用户可能退出或换了账号：结果只能写回刷新前的那次登录
+    let _guard = AUTH_LOCK.lock_recover();
+    let mut latest = load_auth(config)
+        .filter(|latest| latest.refresh_token.as_deref() == Some(refresh.as_str()))
+        .ok_or_else(|| AppError::Message("AI-Stack 登录状态已变更，请重试".into()))?;
+    let tokens = match result {
         Ok(tokens) => tokens,
         Err(error) => {
             // invalid_grant：授权已失效，本地登录一并清掉，界面回到未登录
@@ -534,8 +588,6 @@ async fn valid_access_token(config: &AiStackConfig) -> Result<String, AppError> 
             return Err(error);
         }
     };
-    let _guard = AUTH_LOCK.lock_recover();
-    let mut latest = load_auth(config).unwrap_or(auth);
     latest.access_token = tokens.access_token.clone();
     latest.access_expires_at = now_secs() + tokens.expires_in.unwrap_or(3600);
     if tokens.refresh_token.is_some() {
@@ -548,7 +600,7 @@ async fn valid_access_token(config: &AiStackConfig) -> Result<String, AppError> 
 /// 本应用的专用 API Key：有存的就用；没有（登录时没取到，或被用户停用后要重建）就现取并保存
 pub async fn api_key(force_refresh: bool) -> Result<String, AppError> {
     let config = load_config();
-    let auth = load_auth(&config).ok_or_else(|| AppError::Message("还没有登录 AI-Stack".into()))?;
+    let auth = load_auth(&config).ok_or_else(not_logged_in)?;
     if !force_refresh {
         if let Some(key) = auth.api_key.filter(|key| !key.is_empty()) {
             return Ok(key);
@@ -557,7 +609,8 @@ pub async fn api_key(force_refresh: bool) -> Result<String, AppError> {
     let token = valid_access_token(&config).await?;
     let key = fetch_api_key(&config, &token).await?;
     let _guard = AUTH_LOCK.lock_recover();
-    if let Some(mut latest) = load_auth(&config) {
+    // 取 Key 期间换了账号的话，不能把旧账号的 Key 存到新账号上
+    if let Some(mut latest) = load_auth(&config).filter(|latest| latest.user.sub == auth.user.sub) {
         latest.api_key = Some(key.clone());
         save_auth(&latest)?;
     }
@@ -808,6 +861,138 @@ mod tests {
         let (params, _) = waiter.await.unwrap().unwrap();
         assert_eq!(param(&params, "code"), Some("abc"));
         assert_eq!(param(&params, "state"), Some("xyz"));
+    }
+
+    #[tokio::test]
+    async fn idle_connections_do_not_block_the_callback() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let waiter = tokio::spawn(wait_for_callback(listener));
+        // 浏览器预先建好、一直不发请求的连接
+        let _idle = tokio::net::TcpStream::connect(address).await.unwrap();
+        let mut stream = tokio::net::TcpStream::connect(address).await.unwrap();
+        stream
+            .write_all(b"GET /callback?code=abc HTTP/1.1\r\n\r\n")
+            .await
+            .unwrap();
+        let (params, _) = tokio::time::timeout(Duration::from_secs(3), waiter)
+            .await
+            .expect("callback is not blocked")
+            .unwrap()
+            .unwrap();
+        assert_eq!(param(&params, "code"), Some("abc"));
+    }
+
+    #[test]
+    fn userinfo_accepts_standard_and_camel_case_claims() {
+        for claims in [
+            serde_json::json!({"sub": "u1", "preferred_username": "alice", "tenant_name": "Team"}),
+            serde_json::json!({"sub": "u1", "preferredUsername": "alice", "tenantName": "Team"}),
+        ] {
+            let user = user_from_claims(&claims).unwrap();
+            assert_eq!(user.preferred_username.as_deref(), Some("alice"));
+            assert_eq!(user.tenant_name.as_deref(), Some("Team"));
+        }
+        assert!(user_from_claims(&serde_json::json!({"name": "no sub"})).is_none());
+    }
+
+    fn expired_auth(config: &AiStackConfig) -> StoredAuth {
+        StoredAuth {
+            issuer: config.issuer().to_string(),
+            client_id: config.client_id.clone(),
+            access_token: "old-access".into(),
+            refresh_token: Some("old-refresh".into()),
+            access_expires_at: 0,
+            api_key: Some("sk-old".into()),
+            user: AiStackUser {
+                sub: "u1".into(),
+                ..Default::default()
+            },
+        }
+    }
+
+    /// 本机假令牌端点：每次请求过 200ms 才返回新令牌，并数请求次数
+    async fn token_server() -> (
+        AiStackConfig,
+        std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    ) {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = AiStackConfig {
+            issuer: format!("http://{}", listener.local_addr().unwrap()),
+            client_id: "aic_123".into(),
+            recharge_url: String::new(),
+        };
+        let hits = std::sync::Arc::new(AtomicUsize::new(0));
+        let counter = hits.clone();
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                counter.fetch_add(1, Ordering::SeqCst);
+                tokio::spawn(async move {
+                    let mut buf = vec![0u8; 4096];
+                    let _ = stream.read(&mut buf).await;
+                    tokio::time::sleep(Duration::from_millis(200)).await;
+                    let body = r#"{"access_token":"new-access","refresh_token":"new-refresh","expires_in":3600}"#;
+                    let _ = stream
+                        .write_all(
+                            format!(
+                                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                                body.len()
+                            )
+                            .as_bytes(),
+                        )
+                        .await;
+                });
+            }
+        });
+        (config, hits)
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn concurrent_requests_refresh_the_token_once() {
+        let _home = crate::test_support::TestHome::new();
+        let (config, hits) = token_server().await;
+        save_auth(&expired_auth(&config)).unwrap();
+        let (a, b, c) = tokio::join!(
+            valid_access_token(&config),
+            valid_access_token(&config),
+            valid_access_token(&config)
+        );
+        for token in [a, b, c] {
+            assert_eq!(token.unwrap(), "new-access");
+        }
+        assert_eq!(hits.load(std::sync::atomic::Ordering::SeqCst), 1);
+        let saved = load_auth(&config).unwrap();
+        assert_eq!(saved.refresh_token.as_deref(), Some("new-refresh"));
+    }
+
+    #[tokio::test]
+    #[serial_test::serial]
+    async fn refresh_does_not_undo_a_logout_or_an_account_change() {
+        let _home = crate::test_support::TestHome::new();
+        let (config, _) = token_server().await;
+
+        save_auth(&expired_auth(&config)).unwrap();
+        let (result, _) = tokio::join!(valid_access_token(&config), async {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            clear_auth();
+        });
+        assert!(result.is_err());
+        assert!(load_auth(&config).is_none());
+
+        save_auth(&expired_auth(&config)).unwrap();
+        let mut other = expired_auth(&config);
+        other.user.sub = "u2".into();
+        other.refresh_token = Some("other-refresh".into());
+        let (result, _) = tokio::join!(valid_access_token(&config), async {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            save_auth(&other).unwrap();
+        });
+        assert!(result.is_err());
+        let saved = load_auth(&config).unwrap();
+        assert_eq!(saved.user.sub, "u2");
+        assert_eq!(saved.refresh_token.as_deref(), Some("other-refresh"));
     }
 
     #[test]
