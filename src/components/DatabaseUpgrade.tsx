@@ -13,8 +13,8 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const RELEASES_URL = "https://github.com/farion1231/cc-switch/releases";
+import { settingsApi } from "@/lib/api/settings";
+import { extractErrorMessage } from "@/utils/errorUtils";
 
 interface DatabaseUpgradeProps {
   payload: {
@@ -62,9 +62,7 @@ export function DatabaseUpgrade({ payload }: DatabaseUpgradeProps) {
     let cancelled = false;
     (async () => {
       try {
-        const version = await invoke<string | null>(
-          "check_app_update_available",
-        );
+        const version = (await settingsApi.checkAppUpdate())?.version;
         if (cancelled) return;
         if (version) {
           setAvailableVersion(version);
@@ -98,15 +96,17 @@ export function DatabaseUpgrade({ payload }: DatabaseUpgradeProps) {
         "update-download-progress",
         (e) => setProgress(e.payload),
       );
-      // 成功时后端会下载+安装+重启，不会返回；返回 false 表示无可用更新。
-      const updating = await invoke<boolean>("install_update_and_restart");
+      // 装起来后应用随即退出；不能在应用内装时后端已用浏览器打开下载
+      const outcome = await settingsApi.installAppUpdate();
       unlistenRef.current?.();
       unlistenRef.current = null;
-      if (!updating) {
+      if (outcome === "upToDate") {
         // 竞态：检查时有更新、安装时已无 → 按不兼容处理
         setPhase("incompatible");
+      } else if (outcome === "browser") {
+        setPhase("upgradable");
       }
-      // updating === true：应用即将重启，保持 updating 态直到进程退出。
+      // installing：应用即将退出，保持 updating 态
     } catch (e) {
       unlistenRef.current?.();
       unlistenRef.current = null;
@@ -261,16 +261,18 @@ export function DatabaseUpgrade({ payload }: DatabaseUpgradeProps) {
             </Button>
           )}
 
-          {(phase === "incompatible" || phase === "error") && (
+          {phase === "error" && (
             <Button
               variant="outline"
               className="gap-2"
               onClick={() =>
-                void invoke("open_external", { url: RELEASES_URL })
+                void settingsApi
+                  .openAppUpdateDownload()
+                  .catch((e) => setErrorMsg(extractErrorMessage(e)))
               }
             >
               <ExternalLink className="h-4 w-4" />
-              {t("dbUpgrade.openReleases", "打开发布页")}
+              {t("autoUpdate.browserDownload", "用浏览器下载")}
             </Button>
           )}
 

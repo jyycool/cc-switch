@@ -6,7 +6,12 @@ import type {
   RemoteSnapshotInfo,
 } from "@/types";
 import type { AppId } from "./types";
-import type { AutoUpdateStatus, ReadyUpdate } from "@/lib/updater";
+import type {
+  AutoUpdateStatus,
+  ReadyUpdate,
+  UpdateInfo,
+  UpdateOutcome,
+} from "@/lib/updater";
 import type { QoderEdition } from "@/config/qoder";
 import type { WorkBuddyEdition } from "@/config/workbuddy";
 
@@ -98,8 +103,18 @@ export const settingsApi = {
     return await invoke("restart_app");
   },
 
-  async installUpdateAndRestart(): Promise<boolean> {
-    return await invoke("install_update_and_restart");
+  /** 向 AI-Stack 平台查新版本，已是最新时返回 null */
+  async checkAppUpdate(): Promise<UpdateInfo | null> {
+    return await invoke("check_app_update");
+  },
+
+  async installAppUpdate(): Promise<UpdateOutcome> {
+    return await invoke("install_app_update");
+  },
+
+  /** 用浏览器下载新版本；没有新版本时返回 false */
+  async openAppUpdateDownload(): Promise<boolean> {
+    return await invoke("open_app_update_download");
   },
 
   async getAutoUpdateStatus(): Promise<AutoUpdateStatus> {
@@ -109,14 +124,6 @@ export const settingsApi = {
   /** 立刻在后台检查并下载最新版本（打开自动更新开关时调用） */
   async downloadAppUpdate(): Promise<ReadyUpdate | null> {
     return await invoke("download_app_update");
-  },
-
-  async checkUpdates(): Promise<void> {
-    await invoke("check_for_updates");
-  },
-
-  async openPortableUpdateDownload(version: string): Promise<void> {
-    await invoke("open_portable_update_download", { version });
   },
 
   async isPortable(): Promise<boolean> {

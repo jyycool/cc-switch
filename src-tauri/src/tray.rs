@@ -4137,7 +4137,7 @@ pub fn handle_tray_menu_event(app: &tauri::AppHandle, event_id: &str) {
             }
             let app = app.clone();
             tauri::async_runtime::spawn(async move {
-                if let Err(e) = crate::commands::install_update_and_restart(app.clone()).await {
+                if let Err(e) = crate::commands::install_app_update(app.clone()).await {
                     log::error!("托盘安装更新失败: {e}");
                     // 失败原因只有主界面能说清：打开关于页，用户在那里重试会看到报错
                     navigate(

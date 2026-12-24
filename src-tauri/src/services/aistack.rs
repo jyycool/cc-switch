@@ -67,21 +67,29 @@ impl Default for AiStackConfig {
 }
 
 impl AiStackConfig {
-    fn issuer(&self) -> &str {
+    pub fn issuer(&self) -> &str {
         self.issuer.trim().trim_end_matches('/')
     }
 
     fn validate(&self) -> Result<(), AppError> {
+        if self.client_id.trim().is_empty() {
+            return Err(platform_not_built_in());
+        }
+        self.validate_issuer()
+    }
+
+    /// 能不能连平台；不需要登录的接口只看这个
+    pub fn validate_issuer(&self) -> Result<(), AppError> {
         let issuer = self.issuer();
-        if issuer == PLACEHOLDER_ISSUER || self.client_id.trim().is_empty() {
+        if issuer == PLACEHOLDER_ISSUER {
+            return Err(platform_not_built_in());
+        }
+        if url::Url::parse(issuer).is_err() {
             return Err(AppError::InvalidInput(
-                "这个安装包没有内置 AI-Stack 平台信息，请联系管理员获取正式安装包".into(),
+                "AI-Stack 服务地址不是有效的网址".into(),
             ));
         }
-        let parsed = url::Url::parse(issuer)
-            .map_err(|_| AppError::InvalidInput("AI-Stack 服务地址不是有效的网址".into()))?;
-        let loopback = matches!(parsed.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
-        if parsed.scheme() != "https" && !(parsed.scheme() == "http" && loopback) {
+        if !is_secure_url(issuer) {
             return Err(AppError::InvalidInput(
                 "AI-Stack 服务地址必须是 https 网址".into(),
             ));
@@ -97,6 +105,20 @@ impl AiStackConfig {
             url.to_string()
         }
     }
+}
+
+fn platform_not_built_in() -> AppError {
+    AppError::InvalidInput(
+        "这个安装包没有内置 AI-Stack 平台信息，请联系管理员获取正式安装包".into(),
+    )
+}
+
+/// https，或本机的 http（开发调试用）
+pub fn is_secure_url(url: &str) -> bool {
+    url::Url::parse(url).is_ok_and(|url| {
+        let loopback = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "[::1]"));
+        url.scheme() == "https" || (url.scheme() == "http" && loopback)
+    })
 }
 
 /// 展示给前端的用户信息（来自 userinfo，不含任何令牌）

@@ -8,10 +8,9 @@ import React, {
 } from "react";
 import { listen } from "@tauri-apps/api/event";
 import type { ReadyUpdate, UpdateInfo } from "../lib/updater";
-import { UPDATE_READY_EVENT, checkForUpdate } from "../lib/updater";
+import { UPDATE_READY_EVENT } from "../lib/updater";
 import { settingsApi } from "../lib/api/settings";
 import { extractErrorMessage } from "../utils/errorUtils";
-import { notifyBackgroundTaskFailed } from "../lib/backgroundTaskNotice";
 
 interface UpdateContextValue {
   // 更新状态
@@ -20,18 +19,20 @@ interface UpdateContextValue {
   isChecking: boolean;
   error: string | null;
 
-  // 提示状态
-  isDismissed: boolean;
-  dismissUpdate: () => void;
+  // 更新弹窗
+  dialogOpen: boolean;
+  /** 打开更新弹窗（关于页的按钮） */
+  openDialog: () => void;
+  /** 「稍后」：这个版本当天不再自动弹；强制更新关不掉 */
+  snoozeUpdate: () => void;
 
   // 操作方法
   checkUpdate: () => Promise<boolean>;
-  resetDismiss: () => void;
 
   // 自动更新（下载状态在后端，主窗口重建后从后端取回）
   /** 后台已下好、等确认安装的版本 */
   readyUpdate: ReadyUpdate | null;
-  /** 这台机器能不能自动安装（便携版、Linux 非 AppImage 不行） */
+  /** 这台机器能不能自动安装（便携版、Linux 不行） */
   autoUpdateSupported: boolean;
   /** 有应用在用路由服务（重启会切断进行中的请求），随 refreshAutoUpdate 更新 */
   routingInUse: boolean;
@@ -45,22 +46,27 @@ interface UpdateContextValue {
 
 const UpdateContext = createContext<UpdateContextValue | undefined>(undefined);
 
-export function UpdateProvider({ children }: { children: React.ReactNode }) {
-  const DISMISSED_VERSION_KEY = "ccswitch:update:dismissedVersion";
+const SNOOZED_KEY = "ccswitch:update:snoozed";
+const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
-  const [hasUpdate, setHasUpdate] = useState(false);
+/** 「稍后」记的是版本加当天日期：换了版本或到了第二天就再提示 */
+const snoozeMark = (version: string) =>
+  `${version}@${new Date().toLocaleDateString("sv")}`;
+
+function readSnoozed(): string | null {
+  try {
+    return localStorage.getItem(SNOOZED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function UpdateProvider({ children }: { children: React.ReactNode }) {
   const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
   const [isChecking, setIsChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isDismissed, setIsDismissed] = useState(false);
-
-  // 从 localStorage 读取已关闭的版本
-  useEffect(() => {
-    const current = updateInfo?.availableVersion;
-    if (!current) return;
-
-    setIsDismissed(localStorage.getItem(DISMISSED_VERSION_KEY) === current);
-  }, [updateInfo?.availableVersion]);
+  const [snoozed, setSnoozed] = useState(readSnoozed);
+  const [openedManually, setOpenedManually] = useState(false);
 
   const [readyUpdate, setReadyUpdate] = useState<ReadyUpdate | null>(null);
   const [autoUpdateSupported, setAutoUpdateSupported] = useState(false);
@@ -129,28 +135,13 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     setError(null);
 
     try {
-      const result = await checkForUpdate({ timeout: 30000 });
-
-      if (result.status === "available") {
-        setHasUpdate(true);
-        setUpdateInfo(result.info);
-
-        // 检查是否已经关闭过这个版本的提醒
-        setIsDismissed(
-          localStorage.getItem(DISMISSED_VERSION_KEY) ===
-            result.info.availableVersion,
-        );
-        return true; // 有更新
-      } else {
-        setHasUpdate(false);
-        setUpdateInfo(null);
-        setIsDismissed(false);
-        return false; // 已是最新
-      }
+      // 每次都是新对象：隔天的定时检查会重新渲染，「稍后」到期后弹窗能再出来
+      const update = await settingsApi.checkAppUpdate();
+      setUpdateInfo(update);
+      return update !== null;
     } catch (err) {
       console.error("检查更新失败:", err);
       setError(extractErrorMessage(err) || "检查更新失败");
-      setHasUpdate(false);
       throw err; // 抛出错误让调用方处理
     } finally {
       setIsChecking(false);
@@ -166,21 +157,20 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (
       readyVersion &&
-      updateInfo?.availableVersion !== readyVersion &&
+      updateInfo?.version !== readyVersion &&
       recheckedVersionRef.current !== readyVersion
     ) {
       recheckedVersionRef.current = readyVersion;
-      checkUpdate().catch((err) =>
-        notifyBackgroundTaskFailed("updateCheck", err),
-      );
+      // 失败不打扰用户，checkUpdate 已记日志
+      checkUpdate().catch(() => {});
     }
-  }, [readyVersion, updateInfo?.availableVersion, checkUpdate]);
+  }, [readyVersion, updateInfo?.version, checkUpdate]);
 
   // 启动检查发现了新版本、开关开着：马上让后端下载。后端自己的循环要等启动 60 秒后才查，
   // 这段时间关于页只有「更新到 vX」，看上去像开关没生效。每个版本只主动触发一次，
   // 下载失败交给后台循环重试，不跟着重渲染反复联网。
   // 开发构建不主动下（和后端循环一样）：dev 与正式版共用 settings.json，dev 二进制也装不了。
-  const availableVersion = updateInfo?.availableVersion;
+  const availableVersion = updateInfo?.version;
   const kickedVersionRef = useRef<string | null>(null);
   useEffect(() => {
     if (
@@ -204,51 +194,50 @@ export function UpdateProvider({ children }: { children: React.ReactNode }) {
     startAutoDownload,
   ]);
 
-  const dismissUpdate = useCallback(() => {
-    setIsDismissed(true);
-    if (updateInfo?.availableVersion) {
-      localStorage.setItem(DISMISSED_VERSION_KEY, updateInfo.availableVersion);
-    }
-  }, [updateInfo?.availableVersion]);
-
-  const resetDismiss = useCallback(() => {
-    setIsDismissed(false);
-    localStorage.removeItem(DISMISSED_VERSION_KEY);
-  }, []);
-
-  // 应用启动时自动检查更新
+  // 启动 1 秒后检查一次（避免影响启动体验），之后每 6 小时一次。失败时不打扰用户
   useEffect(() => {
-    // 延迟1秒后检查，避免影响启动体验
-    const timer = setTimeout(() => {
-      checkUpdate().catch((err) =>
-        notifyBackgroundTaskFailed("updateCheck", err),
-      );
-    }, 1000);
-
-    return () => clearTimeout(timer);
+    const check = () => void checkUpdate().catch(() => {});
+    const first = setTimeout(check, 1000);
+    const timer = setInterval(check, CHECK_INTERVAL_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
   }, [checkUpdate]);
 
   // 后端手里有下好的包，就算有更新：离线、或主窗口重建后联网检查还没成功，
   // 侧栏红点和关于页的安装按钮也要在（安装命令离线时会直接装缓存的包）
   const effectiveUpdateInfo: UpdateInfo | null =
-    updateInfo ??
-    (readyUpdate
-      ? {
-          currentVersion: "",
-          availableVersion: readyUpdate.version,
-          notes: readyUpdate.notes ?? undefined,
-        }
-      : null);
+    updateInfo ?? (readyUpdate ? { ...readyUpdate, force: false } : null);
+
+  const dialogOpen =
+    !!effectiveUpdateInfo &&
+    (effectiveUpdateInfo.force ||
+      openedManually ||
+      snoozed !== snoozeMark(effectiveUpdateInfo.version));
+  const effectiveVersion = effectiveUpdateInfo?.version;
+  const openDialog = useCallback(() => setOpenedManually(true), []);
+  const snoozeUpdate = useCallback(() => {
+    setOpenedManually(false);
+    if (!effectiveVersion) return;
+    const mark = snoozeMark(effectiveVersion);
+    setSnoozed(mark);
+    try {
+      localStorage.setItem(SNOOZED_KEY, mark);
+    } catch {
+      // 存不下就只在本次运行里不再弹
+    }
+  }, [effectiveVersion]);
 
   const value: UpdateContextValue = {
-    hasUpdate: hasUpdate || !!readyUpdate,
+    hasUpdate: !!effectiveUpdateInfo,
     updateInfo: effectiveUpdateInfo,
     isChecking,
     error,
-    isDismissed,
-    dismissUpdate,
+    dialogOpen,
+    openDialog,
+    snoozeUpdate,
     checkUpdate,
-    resetDismiss,
     readyUpdate,
     autoUpdateSupported,
     routingInUse,

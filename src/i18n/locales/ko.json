@@ -1146,10 +1146,9 @@
     "upToDate": "이미 최신 버전입니다.",
     "aboutHint": "버전 정보 및 업데이트 상태를 확인하세요.",
     "portableMode": "포터블 모드: 업데이트를 수동으로 다운로드해야 합니다.",
-    "portableUpdateHint": "포터블 모드에서는 위 버튼을 누르면 새 ZIP 파일을 다운로드합니다. 압축을 풀고 기존 cc-switch.exe를 교체하세요. 설정과 데이터는 사용자 폴더의 .cc-switch에 저장되며 영향을 받지 않습니다.",
+    "portableUpdateHint": "포터블 모드: 업데이트할 때 브라우저로 설치 파일을 다운로드하며 직접 설치해야 합니다. 설정과 데이터는 사용자 폴더의 .cc-switch에 저장되며 영향을 받지 않습니다.",
     "updateAvailable": "새 버전 사용 가능: {{version}}",
     "updateBadge": "업데이트 가능",
-    "updateFailed": "업데이트 설치에 실패했습니다. 다운로드 페이지를 열려고 했습니다.",
     "checkUpdateFailed": "업데이트를 확인하지 못했습니다. 나중에 다시 시도해 주세요.",
     "viewReleaseNotes": "이 버전의 릴리스 노트 보기",
     "viewCurrentReleaseNotes": "현재 버전 릴리스 노트 보기",
@@ -3120,7 +3119,6 @@
     "downloading": "업데이트 다운로드 중…",
     "upgradeNow": "앱 업그레이드",
     "retry": "업그레이드 재시도",
-    "openReleases": "릴리스 페이지 열기",
     "openConfigDir": "설정 폴더 열기",
     "quit": "종료"
   },
@@ -4233,16 +4231,11 @@
     "error": "{{providerName}} 검사 오류: {{error}}"
   },
   "backgroundTask": {
-    "updateCheckFailed": {
-      "title": "AI-Stack 업데이트를 확인하지 못했습니다",
-      "description": "AI-Stack은 시작할 때 dl.ccswitch.io(예비로 github.com)에 새 버전이 있는지 확인하는데, 이번에는 실패했습니다: {{detail}}. 다른 기능에는 영향이 없습니다. 네트워크나 방화벽에서 막은 경우라면 무시해도 됩니다."
-    },
     "modelsDevSyncFailed": {
       "title": "모델 요금을 동기화하지 못했습니다",
       "description": "AI-Stack은 사용 비용을 계산하기 위해 주기적으로 models.dev에서 모델 요금을 가져오는데, 이번에는 실패했습니다: {{detail}}. 다른 기능에는 영향이 없습니다."
     },
     "networkError": "서버에 연결할 수 없습니다",
-    "mute": "다시 표시 안 함",
     "disableModelsDevSync": "자동 동기화 끄기",
     "modelsDevSyncDisabled": "모델 요금 자동 동기화를 껐습니다. '사용 통계 → 모델 요금'에서 다시 켤 수 있습니다.",
     "disableFailed": "끄지 못했습니다: {{error}}"
@@ -5837,12 +5830,17 @@
   "autoUpdate": {
     "toggle": "업데이트 자동 다운로드",
     "toggleHelp": "새 버전을 백그라운드에서 다운로드한 뒤 설치 여부를 묻습니다. 사용자가 확인하기 전에는 설치하지 않습니다.",
-    "unsupported": "포터블 버전과 Linux deb / rpm 패키지에서는 사용할 수 없습니다",
-    "readyTitle": "새 버전 v{{version}} 다운로드가 완료되었습니다",
-    "readyBody": "지금 설치할까요? AI-Stack이 다시 시작됩니다.",
-    "readyBodyRouting": "지금 설치할까요? AI-Stack이 다시 시작되며, 로컬 라우팅을 거쳐 진행 중인 요청이 중단됩니다.",
+    "unsupported": "포터블 버전과 Linux에서는 사용할 수 없습니다",
+    "title": "새 버전 v{{version}}이(가) 있습니다",
+    "forceTitle": "v{{version}}(으)로 업데이트해야 합니다",
+    "body": "설치하는 동안 AI-Stack이 종료됩니다.",
+    "bodyRouting": "설치하는 동안 AI-Stack이 종료되며, 로컬 라우팅을 거쳐 진행 중인 요청이 중단됩니다.",
+    "forceBody": "이 버전은 더 이상 지원되지 않습니다. 계속 사용하려면 업데이트하세요.",
+    "updateNow": "지금 업데이트",
     "later": "나중에",
-    "installNow": "설치 후 다시 시작",
+    "quit": "앱 종료",
+    "browserDownload": "브라우저로 다운로드",
+    "browserOpened": "브라우저에서 다운로드를 열었습니다. 완료되면 설치 파일을 실행하세요.",
     "installFailed": "업데이트 설치에 실패했습니다",
     "downloadingInline": "새 버전을 백그라운드에서 다운로드하는 중…",
     "downloadedInline": "다운로드 완료"

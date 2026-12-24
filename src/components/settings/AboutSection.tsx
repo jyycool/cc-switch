@@ -34,7 +34,7 @@ interface AboutSectionProps {
 let appVersionCache: string | null = null;
 
 /**
- * 设置 → 关于：版本、便携模式、检查更新 / 安装并重启、项目链接。
+ * 设置 → 关于：版本、便携模式、检查更新（安装在 UpdateDialog）、项目链接。
  * 命令行应用的安装与升级在侧栏「应用」页。
  */
 export function AboutSection({
@@ -49,7 +49,6 @@ export function AboutSection({
   const [isLoadingVersion, setIsLoadingVersion] = useState(
     () => appVersionCache === null,
   );
-  const [isDownloading, setIsDownloading] = useState(false);
   const [whatsNewOpen, setWhatsNewOpen] = useState(false);
   const recentEntries = useMemo(
     () => (version ? entriesUpTo(WHATS_NEW_ENTRIES, version) : []),
@@ -60,7 +59,7 @@ export function AboutSection({
     hasUpdate,
     updateInfo,
     checkUpdate,
-    resetDismiss,
+    openDialog,
     isChecking,
     autoUpdateSupported,
     autoUpdateDownloading,
@@ -116,41 +115,7 @@ export function AboutSection({
 
   const handleCheckUpdate = useCallback(async () => {
     if (hasUpdate) {
-      if (isPortable) {
-        try {
-          await settingsApi.openPortableUpdateDownload(
-            updateInfo?.availableVersion ?? "",
-          );
-        } catch (error) {
-          console.error("[AboutSection] Portable update failed", error);
-        }
-        return;
-      }
-
-      setIsDownloading(true);
-      try {
-        resetDismiss();
-        const installed = await settingsApi.installUpdateAndRestart();
-        if (!installed) {
-          toast.success(t("settings.upToDate"), { closeButton: true });
-        }
-      } catch (error) {
-        console.error("[AboutSection] Update failed", error);
-        toast.error(t("settings.updateFailed"), {
-          description: extractErrorMessage(error) || undefined,
-          closeButton: true,
-        });
-        try {
-          await settingsApi.checkUpdates();
-        } catch (fallbackError) {
-          console.error(
-            "[AboutSection] Failed to open fallback updater",
-            fallbackError,
-          );
-        }
-      } finally {
-        setIsDownloading(false);
-      }
+      openDialog();
       return;
     }
 
@@ -166,14 +131,7 @@ export function AboutSection({
         closeButton: true,
       });
     }
-  }, [
-    checkUpdate,
-    hasUpdate,
-    isPortable,
-    resetDismiss,
-    t,
-    updateInfo?.availableVersion,
-  ]);
+  }, [checkUpdate, hasUpdate, openDialog, t]);
 
   const displayVersion = version ?? t("common.unknown");
 
@@ -210,18 +168,13 @@ export function AboutSection({
           variant={hasUpdate ? "solid" : "neutral"}
           size="regular"
           onClick={handleCheckUpdate}
-          disabled={isChecking || isDownloading}
+          disabled={isChecking}
         >
-          {isDownloading ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {t("settings.updating")}
-            </>
-          ) : hasUpdate ? (
+          {hasUpdate ? (
             <>
               <Download className="h-3.5 w-3.5" />
               {t("settings.updateTo", {
-                version: updateInfo?.availableVersion ?? "",
+                version: updateInfo?.version ?? "",
               })}
             </>
           ) : isChecking ? (
@@ -242,7 +195,7 @@ export function AboutSection({
         <div className="space-y-1 px-5 py-4 text-body">
           <p className="font-medium text-fg-1">
             {t("settings.updateAvailable", {
-              version: updateInfo.availableVersion,
+              version: updateInfo.version,
             })}
           </p>
           {updateInfo.notes && (
@@ -254,7 +207,7 @@ export function AboutSection({
           {/* 开关开着时说明后台下载到哪一步了，不然看上去和没开一样 */}
           {autoUpdateEnabled && autoUpdateSupported && !isPortable && (
             <>
-              {readyUpdate?.version === updateInfo.availableVersion ? (
+              {readyUpdate?.version === updateInfo.version ? (
                 <p className="flex items-center gap-1.5 text-fg-2">
                   <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-success-text" />
                   {t("autoUpdate.downloadedInline")}

@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
     ready: null as { version: string } | null,
     routingInUse: false,
   },
-  checkForUpdate: vi.fn(),
+  checkAppUpdate: vi.fn(),
   downloadAppUpdate: vi.fn(),
 }));
 
@@ -26,12 +26,8 @@ vi.mock("@/lib/api/settings", () => ({
       ready: mocks.status.ready ? { ...mocks.status.ready } : null,
     })),
     downloadAppUpdate: mocks.downloadAppUpdate,
+    checkAppUpdate: mocks.checkAppUpdate,
   },
-}));
-
-vi.mock("@/lib/updater", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/updater")>()),
-  checkForUpdate: mocks.checkForUpdate,
 }));
 
 let ctx: ReturnType<typeof useUpdate>;
@@ -39,7 +35,7 @@ function Probe() {
   ctx = useUpdate();
   return (
     <div data-testid="probe">
-      {String(ctx.hasUpdate)}:{ctx.updateInfo?.availableVersion ?? "-"}
+      {String(ctx.hasUpdate)}:{ctx.updateInfo?.version ?? "-"}
     </div>
   );
 }
@@ -47,28 +43,27 @@ function Probe() {
 describe("UpdateProvider auto update", () => {
   beforeEach(() => {
     vi.useRealTimers();
+    localStorage.clear();
     mocks.status.ready = null;
     mocks.status.enabled = false;
     mocks.status.downloading = false;
-    mocks.checkForUpdate.mockReset();
+    mocks.checkAppUpdate.mockReset();
     mocks.downloadAppUpdate.mockReset();
     mocks.downloadAppUpdate.mockResolvedValue(null);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.useRealTimers();
   });
 
-  const available = (version: string) => ({
-    status: "available",
-    info: { currentVersion: "4.0.0", availableVersion: version },
-  });
+  const available = (version: string, force = false) => ({ version, force });
 
   it("starts the background download as soon as the startup check finds a new version", async () => {
     // 开发构建不主动下载，这里按正式构建测
     vi.stubEnv("DEV", false);
     mocks.status.enabled = true;
-    mocks.checkForUpdate.mockResolvedValue(available("4.1.0"));
+    mocks.checkAppUpdate.mockResolvedValue(available("4.1.0"));
 
     render(
       <UpdateProvider>
@@ -90,7 +85,7 @@ describe("UpdateProvider auto update", () => {
   });
 
   it("does not download when the toggle is off", async () => {
-    mocks.checkForUpdate.mockResolvedValue(available("4.1.0"));
+    mocks.checkAppUpdate.mockResolvedValue(available("4.1.0"));
 
     render(
       <UpdateProvider>
@@ -107,7 +102,7 @@ describe("UpdateProvider auto update", () => {
 
   it("treats a downloaded package as an available update even when the online check fails", async () => {
     mocks.status.ready = { version: "4.1.0" };
-    mocks.checkForUpdate.mockRejectedValue(new Error("offline"));
+    mocks.checkAppUpdate.mockRejectedValue(new Error("offline"));
 
     render(
       <UpdateProvider>
@@ -122,7 +117,7 @@ describe("UpdateProvider auto update", () => {
 
   it("rechecks online at most once per downloaded version while the prompt polls", async () => {
     mocks.status.ready = { version: "4.1.0" };
-    mocks.checkForUpdate.mockRejectedValue(new Error("offline"));
+    mocks.checkAppUpdate.mockRejectedValue(new Error("offline"));
 
     render(
       <UpdateProvider>
@@ -131,14 +126,54 @@ describe("UpdateProvider auto update", () => {
     );
     await waitFor(() => expect(ctx.readyUpdate?.version).toBe("4.1.0"));
     // 启动检查（1 秒后）之外，补查只该发生一次
-    await waitFor(() => expect(mocks.checkForUpdate).toHaveBeenCalled());
-    const callsAfterFirstRecheck = mocks.checkForUpdate.mock.calls.length;
+    await waitFor(() => expect(mocks.checkAppUpdate).toHaveBeenCalled());
+    const callsAfterFirstRecheck = mocks.checkAppUpdate.mock.calls.length;
 
     for (let i = 0; i < 3; i += 1) {
       await act(async () => {
         await ctx.refreshAutoUpdate();
       });
     }
-    expect(mocks.checkForUpdate.mock.calls.length).toBe(callsAfterFirstRecheck);
+    expect(mocks.checkAppUpdate.mock.calls.length).toBe(callsAfterFirstRecheck);
+  });
+
+  it("checks every 6 hours and asks again the next day after 'later'", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 1, 9));
+    mocks.checkAppUpdate.mockImplementation(async () => available("4.1.0"));
+    render(
+      <UpdateProvider>
+        <Probe />
+      </UpdateProvider>,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(ctx.dialogOpen).toBe(true);
+    act(() => ctx.snoozeUpdate());
+    expect(ctx.dialogOpen).toBe(false);
+
+    const hours = (n: number) =>
+      act(() => vi.advanceTimersByTimeAsync(n * 60 * 60 * 1000));
+    await hours(12);
+    expect(mocks.checkAppUpdate).toHaveBeenCalledTimes(3);
+    expect(ctx.dialogOpen).toBe(false);
+    // 关于页的按钮随时能打开
+    act(() => ctx.openDialog());
+    expect(ctx.dialogOpen).toBe(true);
+    act(() => ctx.snoozeUpdate());
+
+    await hours(6);
+    expect(ctx.dialogOpen).toBe(true);
+  });
+
+  it("keeps a forced update open", async () => {
+    mocks.checkAppUpdate.mockResolvedValue(available("4.1.0", true));
+    render(
+      <UpdateProvider>
+        <Probe />
+      </UpdateProvider>,
+    );
+    await waitFor(() => expect(ctx.dialogOpen).toBe(true), { timeout: 3000 });
+    act(() => ctx.snoozeUpdate());
+    expect(ctx.dialogOpen).toBe(true);
   });
 });

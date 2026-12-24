@@ -1,13 +1,13 @@
-import { getVersion } from "@tauri-apps/api/app";
-
-export type UpdateChannel = "stable" | "beta";
-
+/** 平台上比当前更新的版本（后端 `app_update::AppUpdate`）。 */
 export interface UpdateInfo {
-  currentVersion: string;
-  availableVersion: string;
-  notes?: string;
-  pubDate?: string;
+  version: string;
+  notes?: string | null;
+  /** 当前版本低于最低可用版本，必须升级 */
+  force: boolean;
 }
+
+/** 点了更新之后的结果（后端 `UpdateOutcome`）：应用即将退出 / 已用浏览器打开下载 / 已是最新 */
+export type UpdateOutcome = "installing" | "browser" | "upToDate";
 
 /** 自动更新在后台下好、等用户确认安装的版本（后端 `app_update::ReadyUpdate`）。 */
 export interface ReadyUpdate {
@@ -17,7 +17,7 @@ export interface ReadyUpdate {
 
 /** 后端 `app_update::AutoUpdateStatus`。 */
 export interface AutoUpdateStatus {
-  /** 这台机器能不能自动安装（便携版、Linux 非 AppImage 不行） */
+  /** 这台机器能不能自动安装（便携版、Linux 不行） */
   supported: boolean;
   /** 自动下载开关是否打开 */
   enabled: boolean;
@@ -29,41 +29,3 @@ export interface AutoUpdateStatus {
 
 /** 待安装版本变了的事件，载荷是 {@link ReadyUpdate}；null 表示下好的版本被撤回 */
 export const UPDATE_READY_EVENT = "app-update-ready";
-
-export interface CheckOptions {
-  timeout?: number;
-  channel?: UpdateChannel;
-}
-
-export async function getCurrentVersion(): Promise<string> {
-  try {
-    return await getVersion();
-  } catch {
-    return "";
-  }
-}
-
-export async function checkForUpdate(
-  opts: CheckOptions = {},
-): Promise<
-  { status: "up-to-date" } | { status: "available"; info: UpdateInfo }
-> {
-  // 动态引入，避免在未安装插件时导致打包期问题
-  const { check } = await import("@tauri-apps/plugin-updater");
-
-  const currentVersion = await getCurrentVersion();
-  const update = await check({ timeout: opts.timeout ?? 30000 } as any);
-
-  if (!update) {
-    return { status: "up-to-date" };
-  }
-
-  const info: UpdateInfo = {
-    currentVersion,
-    availableVersion: (update as any).version ?? "",
-    notes: (update as any).notes,
-    pubDate: (update as any).date,
-  };
-
-  return { status: "available", info };
-}

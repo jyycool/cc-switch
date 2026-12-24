@@ -1146,10 +1146,9 @@
     "upToDate": "Up to Date",
     "aboutHint": "View version information and update status.",
     "portableMode": "Portable mode: updates require manual download.",
-    "portableUpdateHint": "Portable mode: the button above downloads the new zip. Extract it and replace your existing cc-switch.exe. Your settings and data live in .cc-switch under your user folder and are not affected.",
+    "portableUpdateHint": "Portable mode: updating downloads the installer in your browser, and you install it yourself. Your settings and data live in .cc-switch under your user folder and are not affected.",
     "updateAvailable": "New version available: {{version}}",
     "updateBadge": "Update available",
-    "updateFailed": "Update installation failed, attempted to open download page.",
     "checkUpdateFailed": "Failed to check for updates, please try again later.",
     "viewReleaseNotes": "View release notes for this version",
     "viewCurrentReleaseNotes": "View current version release notes",
@@ -3120,7 +3119,6 @@
     "downloading": "Downloading update…",
     "upgradeNow": "Upgrade app",
     "retry": "Retry upgrade",
-    "openReleases": "Open releases page",
     "openConfigDir": "Open config folder",
     "quit": "Quit"
   },
@@ -4233,16 +4231,11 @@
     "error": "{{providerName}} check error: {{error}}"
   },
   "backgroundTask": {
-    "updateCheckFailed": {
-      "title": "Couldn't check for AI-Stack updates",
-      "description": "At startup AI-Stack contacts dl.ccswitch.io (with github.com as a fallback) to look for a new version, and this time it failed: {{detail}}. Nothing else is affected; if your network or firewall blocks it, you can ignore this."
-    },
     "modelsDevSyncFailed": {
       "title": "Couldn't sync model pricing",
       "description": "AI-Stack periodically fetches model prices from models.dev to calculate usage costs, and this time it failed: {{detail}}. Nothing else is affected."
     },
     "networkError": "couldn't reach the server",
-    "mute": "Don't show again",
     "disableModelsDevSync": "Turn off auto sync",
     "modelsDevSyncDisabled": "Model pricing auto sync is off. You can turn it back on under Usage Statistics → Model Pricing.",
     "disableFailed": "Couldn't turn it off: {{error}}"
@@ -5837,12 +5830,17 @@
   "autoUpdate": {
     "toggle": "Download updates automatically",
     "toggleHelp": "Downloads new versions in the background and asks before installing. Nothing is installed without your confirmation.",
-    "unsupported": "Not available for the portable build or Linux deb / rpm packages",
-    "readyTitle": "v{{version}} has been downloaded",
-    "readyBody": "Install it now? AI-Stack will restart.",
-    "readyBodyRouting": "Install it now? AI-Stack will restart, and requests in progress through local routing will be cut off.",
+    "unsupported": "Not available for the portable build or on Linux",
+    "title": "v{{version}} is available",
+    "forceTitle": "Update to v{{version}} required",
+    "body": "AI-Stack closes while the update installs.",
+    "bodyRouting": "AI-Stack closes while the update installs, and requests in progress through local routing will be cut off.",
+    "forceBody": "This version is no longer supported. Update to keep using AI-Stack.",
+    "updateNow": "Update now",
     "later": "Later",
-    "installNow": "Install and restart",
+    "quit": "Quit app",
+    "browserDownload": "Download in browser",
+    "browserOpened": "The download has opened in your browser. Run the installer when it finishes.",
     "installFailed": "Update installation failed",
     "downloadingInline": "Downloading the new version in the background…",
     "downloadedInline": "Downloaded"

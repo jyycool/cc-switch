@@ -1,6 +1,5 @@
 use crate::error::AppError;
 use tauri::{AppHandle, Emitter};
-use tauri_plugin_updater::UpdaterExt;
 
 /// 应用更新下载进度（通过 `update-download-progress` 事件发给前端）。
 #[derive(Clone, serde::Serialize)]
@@ -428,105 +427,79 @@ pub async fn restart_app(app: AppHandle) -> Result<bool, String> {
     Ok(true)
 }
 
-/// 下载并安装应用更新，然后由后端直接重启应用。
+/// 点了更新之后的结果
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UpdateOutcome {
+    /// 安装包已启动，应用随即退出
+    Installing,
+    /// 这个安装包不能在应用内装，已用浏览器打开下载
+    Browser,
+    UpToDate,
+}
+
+/// 下载并安装应用更新，然后退出本应用。
 ///
-/// 自动更新已经在后台下好同一版本时直接用缓存的包（见 `app_update`）；检查更新失败
+/// 自动更新已经在后台下好同一个包时直接用缓存的（见 `app_update`）；检查更新失败
 /// （离线）但手里有下好的包，也装那个包。
 #[tauri::command]
-pub async fn install_update_and_restart(app: AppHandle) -> Result<bool, String> {
-    // 弹窗、关于页、托盘可能先后点了安装：第二次直接拒绝，避免两次安装同时替换应用、做退出清理
+pub async fn install_app_update(app: AppHandle) -> Result<UpdateOutcome, String> {
+    // 弹窗、托盘可能先后点了安装：第二次直接拒绝，避免两次安装同时替换应用、做退出清理
     let Some(_installing) = crate::app_update::begin_install() else {
         return Err("正在安装更新，请稍候".to_string());
     };
-    let checked = match crate::app_update::build_updater(&app)?.check().await {
-        Ok(update) => update,
+    let update = match crate::app_update::check(&app).await {
+        Ok(Some(update)) => update,
+        Ok(None) => {
+            // 已是最新（下好的版本被撤回了）：缓存的包不能再装，提示和托盘入口一起收起
+            crate::app_update::discard_pending(&app);
+            return Ok(UpdateOutcome::UpToDate);
+        }
         Err(e) => {
-            if let Some((update, bytes)) = crate::app_update::any_pending() {
-                log::warn!("检查更新失败（{e}），改装已下载的 {}", update.version);
-                return install_and_restart(app, update, bytes).await;
-            }
-            return Err(format!("检查更新失败: {e}"));
-        }
-    };
-    let Some(update) = checked else {
-        // 已是最新（下好的版本被撤回了）：缓存的包不能再装，提示和托盘入口一起收起
-        crate::app_update::discard_pending(&app);
-        return Ok(false);
-    };
-
-    let bytes = match crate::app_update::pending_bytes_for(&update.version) {
-        Some(bytes) => {
-            log::info!("使用已下载的应用更新: {}", update.version);
-            bytes
-        }
-        None => {
-            log::info!("开始下载应用更新: {}", update.version);
-            let progress_handle = app.clone();
-            let mut downloaded: u64 = 0;
+            let Some((update, _)) = crate::app_update::any_pending() else {
+                return Err(e);
+            };
+            log::warn!("{e}，改装已下载的 {}", update.version);
             update
-                .download(
-                    move |chunk_len, content_len| {
-                        downloaded = downloaded.saturating_add(chunk_len as u64);
-                        let _ = progress_handle.emit(
-                            "update-download-progress",
-                            UpdateDownloadProgress {
-                                downloaded,
-                                total: content_len,
-                            },
-                        );
-                    },
-                    || {},
-                )
-                .await
-                .map_err(|e| format!("下载更新失败: {e}"))?
         }
     };
-
-    install_and_restart(app, update, bytes).await
-}
-
-/// macOS 更新会原地替换 `.app` bundle。如果先返回前端、再让旧 WebView 调
-/// `process.relaunch()`，旧进程可能已经处在 bundle 被替换后的不稳定窗口期。
-/// 这里把退出清理、安装和重启串在同一个后端流程中，避免依赖旧前端继续执行。
-async fn install_and_restart(
-    app: AppHandle,
-    update: tauri_plugin_updater::Update,
-    bytes: Vec<u8>,
-) -> Result<bool, String> {
-    log::info!("开始安装应用更新: {}", update.version);
-
-    #[cfg(target_os = "windows")]
-    {
-        // Windows updater 会在 install() 内启动安装器并直接退出当前进程
-        // （插件内部 std::process::exit(0)，绕过 TrayIcon::drop、不发
-        // NIM_DELETE，会残留死图标——与托盘"退出"路径相同的问题）。
-        // 因此清理只能放在 install 前执行，且必须显式移除托盘图标。
-        crate::save_window_state_before_exit(&app);
-        crate::cleanup_before_exit(&app).await;
-        crate::remove_tray_icon_before_exit(&app);
-        crate::destroy_single_instance_lock(&app);
-        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
-        update.install(bytes).map_err(|e| {
-            format!(
-                "Windows 更新安装失败: {e}。已执行退出前清理，代理或 Live 接管可能已暂停；请重启应用或重新开启代理后再试。"
-            )
-        })?;
-        Ok(true)
+    if !update.installs_in_app() {
+        update.open_in_browser(&app)?;
+        return Ok(UpdateOutcome::Browser);
     }
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        // macOS/Linux install() 会返回；先安装，避免安装失败时误停代理/撤回接管。
-        update
-            .install(bytes)
-            .map_err(|e| format!("安装更新失败: {e}"))?;
+    let progress_handle = app.clone();
+    let bytes = update
+        .fetch(move |downloaded, total| {
+            let _ = progress_handle.emit(
+                "update-download-progress",
+                UpdateDownloadProgress { downloaded, total },
+            );
+        })
+        .await?;
+    let installer = update.write_installer(&bytes)?;
 
-        crate::save_window_state_before_exit(&app);
-        crate::cleanup_before_exit(&app).await;
+    log::info!("开始安装应用更新: {}", update.version);
+    // 安装包会替换本应用的文件，MSI 还会结束还在运行的实例，所以退出清理要在启动它之前做完
+    crate::save_window_state_before_exit(&app);
+    crate::cleanup_before_exit(&app).await;
+    crate::app_update::launch_installer(&app, &installer).map_err(|e| {
+        format!(
+            "{e}。已执行退出前清理，代理或 Live 接管可能已暂停；请重启应用或重新开启代理后再试。"
+        )
+    })?;
+    crate::remove_tray_icon_before_exit(&app);
+    crate::destroy_single_instance_lock(&app);
+    app.exit(0);
+    Ok(UpdateOutcome::Installing)
+}
 
-        log::info!("应用更新安装完成，正在重启应用");
-        tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
-        crate::restart_process(&app);
+/// 用浏览器下载新版本：应用内更新失败时的退路。没有新版本时返回 false。
+#[tauri::command]
+pub async fn open_app_update_download(app: AppHandle) -> Result<bool, String> {
+    match crate::app_update::check(&app).await? {
+        Some(update) => update.open_in_browser(&app).map(|()| true),
+        None => Ok(false),
     }
 }
 
@@ -551,22 +524,14 @@ pub async fn download_app_update(
     crate::app_update::download_latest(&app).await
 }
 
-/// 检查是否有可用的应用更新，返回可用的新版本号（无更新时返回 None）。
+/// 检查有没有新版本，已是最新时返回 None。
 ///
-/// 数据库版本过新的恢复界面用它判断：升级应用能否解决问题。若返回 None，说明
-/// 已是最新版本，但数据库仍不兼容（通常由第三方客户端或更高版本创建），应提示用户
-/// 升级无法解决，而不是让其反复尝试。
+/// 数据库版本过新的恢复界面也用它判断：升级应用能否解决问题。
 #[tauri::command]
-pub async fn check_app_update_available(app: AppHandle) -> Result<Option<String>, String> {
-    let updater = app
-        .updater_builder()
-        .build()
-        .map_err(|e| format!("初始化更新器失败: {e}"))?;
-    let update = updater
-        .check()
-        .await
-        .map_err(|e| format!("检查更新失败: {e}"))?;
-    Ok(update.map(|u| u.version))
+pub async fn check_app_update(
+    app: AppHandle,
+) -> Result<Option<crate::app_update::AppUpdate>, String> {
+    crate::app_update::check(&app).await
 }
 
 /// 获取 app_config_dir 覆盖配置 (从 Store)

@@ -96,6 +96,7 @@ jobs:
             macos_full:
               - "src-tauri/src/config.rs"
               - "src-tauri/src/agy_config.rs"
+              - "src-tauri/src/app_update.rs"
               - "src-tauri/src/auto_launch.rs"
               - "src-tauri/src/claude_desktop_config.rs"
               - "src-tauri/src/codex_config.rs"

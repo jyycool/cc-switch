@@ -1146,10 +1146,9 @@
     "upToDate": "Güncel",
     "aboutHint": "Sürüm bilgilerini ve güncelleme durumunu görüntüleyin.",
     "portableMode": "Taşınabilir mod: Güncellemeler manuel olarak indirilmeyi gerektirir.",
-    "portableUpdateHint": "Taşınabilir modda yukarıdaki düğme yeni ZIP dosyasını indirir. ZIP'i açıp mevcut cc-switch.exe dosyasını yenisiyle değiştirin. Ayarlarınız ve verileriniz kullanıcı klasörünüzdeki .cc-switch dizininde bulunur ve etkilenmez.",
+    "portableUpdateHint": "Taşınabilir mod: güncellerken kurulum dosyası tarayıcıda indirilir ve elle kurulur. Ayarlarınız ve verileriniz kullanıcı klasörünüzdeki .cc-switch dizininde bulunur ve etkilenmez.",
     "updateAvailable": "Yeni sürüm mevcut: {{version}}",
     "updateBadge": "Güncelleme mevcut",
-    "updateFailed": "Güncelleme yüklemesi başarısız oldu, indirme sayfası açılmaya çalışıldı.",
     "checkUpdateFailed": "Güncellemeler kontrol edilemedi. Lütfen daha sonra tekrar deneyin.",
     "viewReleaseNotes": "Bu sürümün sürüm notlarını görüntüle",
     "viewCurrentReleaseNotes": "Mevcut sürüm sürüm notlarını görüntüle",
@@ -3033,7 +3032,6 @@
     "downloading": "Güncelleme indiriliyor…",
     "upgradeNow": "Uygulamayı yükselt",
     "retry": "Yükseltmeyi yeniden dene",
-    "openReleases": "Sürümler sayfasını aç",
     "openConfigDir": "Yapılandırma klasörünü aç",
     "quit": "Çık"
   },
@@ -4146,16 +4144,11 @@
     "error": "{{providerName}} kontrol hatası: {{error}}"
   },
   "backgroundTask": {
-    "updateCheckFailed": {
-      "title": "AI-Stack güncellemeleri denetlenemedi",
-      "description": "AI-Stack başlangıçta yeni sürüm olup olmadığını dl.ccswitch.io'ya (yedek olarak github.com'a) sorar; bu sefer başarısız oldu: {{detail}}. Diğer özellikler etkilenmez; ağınız ya da güvenlik duvarınız bunu engelliyorsa yok sayabilirsiniz."
-    },
     "modelsDevSyncFailed": {
       "title": "Model fiyatları eşitlenemedi",
       "description": "AI-Stack kullanım maliyetlerini hesaplamak için model fiyatlarını düzenli olarak models.dev'den alır; bu sefer başarısız oldu: {{detail}}. Diğer özellikler etkilenmez."
     },
     "networkError": "sunucuya ulaşılamadı",
-    "mute": "Bir daha gösterme",
     "disableModelsDevSync": "Otomatik eşitlemeyi kapat",
     "modelsDevSyncDisabled": "Model fiyatlarının otomatik eşitlenmesi kapatıldı. Kullanım İstatistikleri → Model Fiyatlandırması bölümünden yeniden açabilirsiniz.",
     "disableFailed": "Kapatılamadı: {{error}}"
@@ -5837,12 +5830,17 @@
   "autoUpdate": {
     "toggle": "Güncellemeleri otomatik indir",
     "toggleHelp": "Yeni sürümleri arka planda indirir ve kurmadan önce sorar. Onayınız olmadan hiçbir şey kurulmaz.",
-    "unsupported": "Taşınabilir sürümde ve Linux deb / rpm paketlerinde kullanılamaz",
-    "readyTitle": "v{{version}} sürümü indirildi",
-    "readyBody": "Şimdi kurulsun mu? AI-Stack yeniden başlatılacak.",
-    "readyBodyRouting": "Şimdi kurulsun mu? AI-Stack yeniden başlatılacak ve yerel yönlendirme üzerinden devam eden istekler kesilecek.",
+    "unsupported": "Taşınabilir sürümde ve Linux'ta kullanılamaz",
+    "title": "v{{version}} sürümü hazır",
+    "forceTitle": "v{{version}} sürümüne güncelleme gerekli",
+    "body": "Kurulum sırasında AI-Stack kapanır.",
+    "bodyRouting": "Kurulum sırasında AI-Stack kapanır ve yerel yönlendirme üzerinden devam eden istekler kesilir.",
+    "forceBody": "Bu sürüm artık desteklenmiyor. Devam etmek için güncelleyin.",
+    "updateNow": "Şimdi güncelle",
     "later": "Daha sonra",
-    "installNow": "Kur ve yeniden başlat",
+    "quit": "Uygulamadan çık",
+    "browserDownload": "Tarayıcıda indir",
+    "browserOpened": "İndirme tarayıcınızda açıldı. Tamamlanınca kurulum dosyasını çalıştırın.",
     "installFailed": "Güncelleme kurulamadı",
     "downloadingInline": "Yeni sürüm arka planda indiriliyor…",
     "downloadedInline": "İndirildi"

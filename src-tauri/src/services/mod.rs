@@ -1,6 +1,6 @@
 pub mod agy_account;
 pub mod aistack;
-mod aistack_platform;
+pub(crate) mod aistack_platform;
 pub mod auto_sync;
 pub mod backup_storage;
 pub mod balance;

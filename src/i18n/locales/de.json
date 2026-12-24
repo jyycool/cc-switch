@@ -1146,10 +1146,9 @@
     "upToDate": "Auf dem neuesten Stand",
     "aboutHint": "Versionsinformationen und Update-Status anzeigen.",
     "portableMode": "Portabler Modus: Updates müssen manuell heruntergeladen werden.",
-    "portableUpdateHint": "Portabler Modus: Die Schaltfläche oben lädt das neue ZIP herunter. Entpacken Sie es und ersetzen Sie Ihre vorhandene cc-switch.exe. Ihre Einstellungen und Daten liegen in .cc-switch in Ihrem Benutzerordner und sind nicht betroffen.",
+    "portableUpdateHint": "Portabler Modus: Beim Aktualisieren wird das Installationsprogramm im Browser heruntergeladen, Sie installieren es selbst. Ihre Einstellungen und Daten liegen in .cc-switch in Ihrem Benutzerordner und sind nicht betroffen.",
     "updateAvailable": "Neue Version verfügbar: {{version}}",
     "updateBadge": "Update verfügbar",
-    "updateFailed": "Die Update-Installation ist fehlgeschlagen, es wurde versucht, die Download-Seite zu öffnen.",
     "checkUpdateFailed": "Die Suche nach Updates ist fehlgeschlagen, bitte versuchen Sie es später erneut.",
     "viewReleaseNotes": "Versionshinweise zu dieser Version anzeigen",
     "viewCurrentReleaseNotes": "Versionshinweise zur aktuellen Version anzeigen",
@@ -3120,7 +3119,6 @@
     "downloading": "Update wird heruntergeladen …",
     "upgradeNow": "App aktualisieren",
     "retry": "Aktualisierung wiederholen",
-    "openReleases": "Releases-Seite öffnen",
     "openConfigDir": "Konfigurationsordner öffnen",
     "quit": "Beenden"
   },
@@ -4233,16 +4231,11 @@
     "error": "Fehler bei der Prüfung von {{providerName}}: {{error}}"
   },
   "backgroundTask": {
-    "updateCheckFailed": {
-      "title": "Suche nach AI-Stack-Updates fehlgeschlagen",
-      "description": "Beim Start fragt AI-Stack dl.ccswitch.io (ersatzweise github.com) nach einer neuen Version, diesmal ohne Erfolg: {{detail}}. Alles andere funktioniert weiter; blockiert dein Netzwerk oder deine Firewall die Anfrage, kannst du das ignorieren."
-    },
     "modelsDevSyncFailed": {
       "title": "Modellpreise konnten nicht synchronisiert werden",
       "description": "AI-Stack lädt regelmäßig Modellpreise von models.dev, um Nutzungskosten zu berechnen, diesmal ohne Erfolg: {{detail}}. Alles andere funktioniert weiter."
     },
     "networkError": "Server nicht erreichbar",
-    "mute": "Nicht mehr anzeigen",
     "disableModelsDevSync": "Automatische Synchronisierung ausschalten",
     "modelsDevSyncDisabled": "Die automatische Synchronisierung der Modellpreise ist aus. Unter Nutzungsstatistik → Modellpreise kannst du sie wieder einschalten.",
     "disableFailed": "Ausschalten fehlgeschlagen: {{error}}"
@@ -5837,12 +5830,17 @@
   "autoUpdate": {
     "toggle": "Updates automatisch herunterladen",
     "toggleHelp": "Lädt neue Versionen im Hintergrund herunter und fragt vor der Installation nach. Ohne Ihre Bestätigung wird nichts installiert.",
-    "unsupported": "Nicht verfügbar für die portable Version und Linux-deb-/rpm-Pakete",
-    "readyTitle": "v{{version}} wurde heruntergeladen",
-    "readyBody": "Jetzt installieren? AI-Stack wird neu gestartet.",
-    "readyBodyRouting": "Jetzt installieren? AI-Stack wird neu gestartet, laufende Anfragen über das lokale Routing werden abgebrochen.",
+    "unsupported": "Nicht verfügbar für die portable Version und unter Linux",
+    "title": "v{{version}} ist verfügbar",
+    "forceTitle": "Update auf v{{version}} erforderlich",
+    "body": "AI-Stack wird für die Installation geschlossen.",
+    "bodyRouting": "AI-Stack wird für die Installation geschlossen, laufende Anfragen über das lokale Routing werden abgebrochen.",
+    "forceBody": "Diese Version wird nicht mehr unterstützt. Aktualisieren Sie, um AI-Stack weiter zu nutzen.",
+    "updateNow": "Jetzt aktualisieren",
     "later": "Später",
-    "installNow": "Installieren und neu starten",
+    "quit": "App beenden",
+    "browserDownload": "Im Browser herunterladen",
+    "browserOpened": "Der Download wurde im Browser geöffnet. Führen Sie danach das Installationsprogramm aus.",
     "installFailed": "Update-Installation fehlgeschlagen",
     "downloadingInline": "Neue Version wird im Hintergrund heruntergeladen…",
     "downloadedInline": "Heruntergeladen"

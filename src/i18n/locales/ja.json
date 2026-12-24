@@ -1146,10 +1146,9 @@
     "upToDate": "最新バージョンです",
     "aboutHint": "バージョン情報と更新状況を表示します。",
     "portableMode": "ポータブルモード: 更新は手動ダウンロードが必要です。",
-    "portableUpdateHint": "ポータブル版：上のボタンで新しい zip をダウンロードし、展開して既存の cc-switch.exe を上書きしてください。設定とデータはユーザーフォルダの .cc-switch に保存されており、上書きしても失われません。",
+    "portableUpdateHint": "ポータブル版：更新時はブラウザーでインストーラーをダウンロードし、手動でインストールします。設定とデータはユーザーフォルダの .cc-switch に保存されており、影響を受けません。",
     "updateAvailable": "新しいバージョンがあります: {{version}}",
     "updateBadge": "更新あり",
-    "updateFailed": "更新のインストールに失敗しました。ダウンロードページを開こうとしました。",
     "checkUpdateFailed": "更新の確認に失敗しました。時間をおいて再試行してください。",
     "viewReleaseNotes": "このバージョンのリリースノートを見る",
     "viewCurrentReleaseNotes": "現在のバージョンのリリースノートを見る",
@@ -3120,7 +3119,6 @@
     "downloading": "更新をダウンロード中…",
     "upgradeNow": "アプリを更新",
     "retry": "更新を再試行",
-    "openReleases": "リリースページを開く",
     "openConfigDir": "設定フォルダを開く",
     "quit": "終了"
   },
@@ -4233,16 +4231,11 @@
     "error": "{{providerName}} のチェックでエラーが発生しました: {{error}}"
   },
   "backgroundTask": {
-    "updateCheckFailed": {
-      "title": "AI-Stack の更新を確認できませんでした",
-      "description": "AI-Stack は起動時に dl.ccswitch.io（予備として github.com）に新しいバージョンを問い合わせますが、今回は失敗しました：{{detail}}。ほかの機能には影響しません。ネットワークやファイアウォールで遮断している場合は無視してかまいません。"
-    },
     "modelsDevSyncFailed": {
       "title": "モデル料金を同期できませんでした",
       "description": "AI-Stack は利用料金の計算のため、定期的に models.dev からモデル料金を取得しますが、今回は失敗しました：{{detail}}。ほかの機能には影響しません。"
     },
     "networkError": "サーバーに接続できませんでした",
-    "mute": "今後表示しない",
     "disableModelsDevSync": "自動同期をオフにする",
     "modelsDevSyncDisabled": "モデル料金の自動同期をオフにしました。「利用統計 → モデル料金」で再びオンにできます。",
     "disableFailed": "オフにできませんでした：{{error}}"
@@ -5837,12 +5830,17 @@
   "autoUpdate": {
     "toggle": "アップデートを自動でダウンロード",
     "toggleHelp": "新しいバージョンをバックグラウンドでダウンロードし、インストール前に確認します。確認なしにインストールすることはありません。",
-    "unsupported": "ポータブル版と Linux の deb / rpm パッケージでは利用できません",
-    "readyTitle": "新しいバージョン v{{version}} のダウンロードが完了しました",
-    "readyBody": "今すぐインストールしますか？AI-Stack が再起動します。",
-    "readyBodyRouting": "今すぐインストールしますか？AI-Stack が再起動し、ローカルルーティングを経由中のリクエストは中断されます。",
+    "unsupported": "ポータブル版と Linux では利用できません",
+    "title": "新しいバージョン v{{version}} があります",
+    "forceTitle": "v{{version}} への更新が必要です",
+    "body": "インストール中、AI-Stack は終了します。",
+    "bodyRouting": "インストール中、AI-Stack は終了し、ローカルルーティングを経由中のリクエストは中断されます。",
+    "forceBody": "このバージョンはサポートを終了しました。続けて使うには更新してください。",
+    "updateNow": "今すぐ更新",
     "later": "後で",
-    "installNow": "インストールして再起動",
+    "quit": "アプリを終了",
+    "browserDownload": "ブラウザーでダウンロード",
+    "browserOpened": "ブラウザーでダウンロードを開きました。完了したらインストーラーを実行してください。",
     "installFailed": "アップデートのインストールに失敗しました",
     "downloadingInline": "新しいバージョンをバックグラウンドでダウンロード中…",
     "downloadedInline": "ダウンロード完了"
